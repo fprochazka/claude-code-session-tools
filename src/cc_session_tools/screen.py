@@ -5,10 +5,10 @@ to a startup dialog. Typing is safe only into an empty prompt, and the registry 
 before the session has a usable record, and text a human has half typed is in no record at all. So this module reads
 the screen.
 
-It is a heuristic over Claude Code's TUI text, box drawing and colors, matched against captures of Claude Code 2.1.325,
-and it breaks when the UI changes. Every rule therefore checks for what it has seen and answers ``unknown`` for
-anything else: a wrong ``prompt_empty`` makes a coordinator type into a dialog or over someone's half-typed text, while
-``unknown`` only makes it wait.
+It is a heuristic over Claude Code's TUI text, box drawing and colors, matched against captures of Claude Code 2.1.325
+and 2.1.339, and it breaks when the UI changes. Every rule therefore checks for what it has seen and answers ``unknown``
+for anything else: a wrong ``prompt_empty`` makes a coordinator type into a dialog or over someone's half-typed text,
+while ``unknown`` only makes it wait.
 
 The input must be captured with ``-e``. The dimmed placeholder (``Try "…"``) and suggestion read the same as typed text
 without attributes, and the prompt glyph turns grey while the session works, also when no spinner line is visible. A
@@ -27,8 +27,8 @@ Known gaps:
 - Vim mode's NORMAL mode reads as ``prompt_empty``, although it takes typed keys as commands. Its screen differs from
   INSERT mode only in the footer, which loses ``-- INSERT --`` and then looks like the footer of a session without vim
   mode, and tmux 3.4 reports no cursor shape. Whether a session has vim mode on is in its settings, not on its screen.
-- Only a Bash permission prompt was captured. Edit and WebFetch permission prompts should match the same ``Do you want
-  to …?`` rule, untested.
+- Only the Bash permission prompt and the Write tool's ``Create file`` prompt were captured. Edit and WebFetch
+  permission prompts should match the same ``Do you want to …?`` rule, untested.
 - The plan approval dialog clips a plan too long for the pane and keeps its title on screen, with a ``↓`` at the end of
   the title line when the plan scrolls. Only in a pane of about 12 lines or fewer does the title go, and the choices
   with it but the selected one; the screen then reads ``unknown``.

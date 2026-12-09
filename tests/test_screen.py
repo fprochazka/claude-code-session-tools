@@ -8,18 +8,31 @@ from cc_session_tools.screen import Classification, Option, classify, parse, pla
 
 FIXTURES = Path(__file__).parent / "fixtures" / "screen"
 
-# Captured with `tmux capture-pane -p -e` from throwaway Claude Code 2.1.325 sessions, one per state.
+# Captured with `tmux capture-pane -p -e` from throwaway Claude Code 2.1.325 sessions, one per state, and from 2.1.339
+# ones, named with a `-2-1-339` suffix where a 2.1.325 capture of the same screen exists.
 EXPECTED = {
     "busy-spinner-tip": Classification("busy"),
     "busy-streaming": Classification("busy"),
     "busy-thinking": Classification("busy"),
     "busy-tool": Classification("busy"),
     "busy-typed": Classification("busy"),
+    "busy-thinking-2-1-339": Classification("busy"),
+    "busy-tool-2-1-339": Classification("busy"),
+    # AskUserQuestion with one single-select question: a generic dialog, titled by the question's header.
+    "ask-user-question": Classification("dialog", "Ask · Color"),
+    # `/exit` while a background shell runs.
+    "dialog-exit-background": Classification("dialog", "Background work is running"),
     "dialog-imports": Classification("dialog", "Allow external CLAUDE.md file imports?"),
     "dialog-mcp": Classification("dialog", "New MCP server found in this project: ccst-dummy"),
     "dialog-model-picker": Classification("dialog", "Select model"),
     "dialog-trust": Classification("dialog", "Accessing workspace:"),
+    "dialog-trust-2-1-339": Classification("dialog", "Accessing workspace:"),
+    # A folder with a `.mcp.json`: the trust dialog gains a line about it.
+    "dialog-trust-with-mcp": Classification("dialog", "Accessing workspace:"),
     "permission-bash": Classification("permission_prompt", "Bash command"),
+    "permission-bash-2-1-339": Classification("permission_prompt", "Bash command"),
+    # The Write tool creating a file, in a pane wide enough for every choice on one line.
+    "permission-edit": Classification("permission_prompt", "Create file"),
     "plan-approval": Classification("plan_approval", "Ready to code?"),
     # A plan longer than the pane: the dialog clips the plan and keeps its title.
     "plan-approval-long-plan": Classification("plan_approval", "Ready to code?"),
@@ -30,12 +43,16 @@ EXPECTED = {
     "prompt-empty-after-turn": Classification("prompt_empty"),
     "prompt-empty-placeholder": Classification("prompt_empty"),
     "prompt-empty-placeholder-nostatusline": Classification("prompt_empty"),
+    "prompt-empty-placeholder-2-1-339": Classification("prompt_empty"),
+    "prompt-empty-plan-mode": Classification("prompt_empty"),
     "prompt-empty-shell-running": Classification("prompt_empty"),
+    "prompt-empty-shell-running-2-1-339": Classification("prompt_empty"),
     "prompt-empty-suggestion": Classification("prompt_empty"),
     "prompt-empty-vim-insert": Classification("prompt_empty"),
     # Wrong, and a known gap: vim NORMAL mode takes the keys as commands. See the test below.
     "prompt-empty-vim-normal": Classification("prompt_empty"),
     "prompt-has-input": Classification("prompt_has_input"),
+    "prompt-has-input-2-1-339": Classification("prompt_has_input"),
     "prompt-has-input-image": Classification("prompt_has_input"),
     "prompt-has-input-paste": Classification("prompt_has_input"),
     "prompt-has-input-placeholder-lookalike": Classification("prompt_has_input"),
@@ -45,6 +62,8 @@ EXPECTED = {
     "unknown-bash-mode": Classification("unknown"),
     # A pane of 12 lines: the title is gone, and of the choices only the selected one is drawn.
     "unknown-plan-approval-no-title": Classification("unknown"),
+    # The shell after Claude Code exited.
+    "unknown-shell": Classification("unknown"),
     "unknown-transcript-view": Classification("unknown"),
     "unknown-typed-spaces": Classification("unknown"),
 }
@@ -64,6 +83,10 @@ CURSORS = {
     "prompt-empty-placeholder": (2, 78),
     "prompt-empty-placeholder-nostatusline": (2, 79),
     "prompt-empty-shell-running": (2, 78),
+    "prompt-empty-placeholder-2-1-339": (2, 46),
+    "prompt-empty-plan-mode": (2, 46),
+    "prompt-empty-shell-running-2-1-339": (2, 46),
+    "prompt-has-input-2-1-339": (23, 46),
 }
 EMPTY = [name for name, c in EXPECTED.items() if c.state == "prompt_empty"]
 
@@ -117,7 +140,7 @@ def test_a_prompt_box_captured_without_escape_sequences_is_unknown(name: str) ->
     assert classify("\n".join(plain_lines(fixture(name))), CURSORS.get(name)).state == "unknown"
 
 
-@pytest.mark.parametrize("name", ["dialog-trust", "dialog-mcp", "dialog-imports", "permission-bash", "plan-approval"])
+@pytest.mark.parametrize("name", [name for name, c in EXPECTED.items() if c.title is not None])
 def test_dialogs_are_recognised_without_escape_sequences(name: str) -> None:
     assert classify("\n".join(plain_lines(fixture(name)))) == EXPECTED[name]
 
@@ -127,8 +150,26 @@ PLAN_OPTIONS: list[tuple[str | None, str, bool]] = [
     ("2", "Yes, manually approve edits", False),
     ("3", "Tell Claude what to change", False),
 ]
+TRUST_OPTIONS: list[tuple[str | None, str, bool]] = [
+    (None, "No, exit", True),
+    (None, "Yes, I trust this folder", False),
+]
+BASH_OPTIONS: list[tuple[str | None, str, bool]] = [
+    ("1", "Yes", True),
+    ("2", "Yes, and don’t ask again for: chmod 600 *", False),
+    ("3", "Yes, and switch to auto mode · auto mode handles these prompts for you", False),
+    ("4", "No", False),
+]
 OPTIONS: dict[str, list[tuple[str | None, str, bool]]] = {
-    "dialog-trust": [(None, "No, exit", True), (None, "Yes, I trust this folder", False)],
+    "ask-user-question": [("1", "Red", True), ("2", "Blue", False), ("3", "Type something else", False)],
+    "dialog-exit-background": [
+        ("1", "Exit and stop tasks", True),
+        ("2", "Move to background and exit", False),
+        ("3", "Stay", False),
+    ],
+    "dialog-trust": TRUST_OPTIONS,
+    "dialog-trust-2-1-339": TRUST_OPTIONS,
+    "dialog-trust-with-mcp": TRUST_OPTIONS,
     "dialog-mcp": [
         (None, "Use this MCP server", False),
         (None, "Use this and all future MCP servers in this project", False),
@@ -142,11 +183,17 @@ OPTIONS: dict[str, list[tuple[str | None, str, bool]]] = {
         ("4", "Sonnet 5.5             Most efficient for simpler tasks", False),
         ("5", "Haiku 5.5 ✔            Fastest for quick answers", True),
     ],
-    "permission-bash": [
+    "permission-bash": BASH_OPTIONS,
+    "permission-bash-2-1-339": BASH_OPTIONS,
+    "permission-edit": [
         ("1", "Yes", True),
-        ("2", "Yes, and don’t ask again for: chmod 600 *", False),
-        ("3", "Yes, and switch to auto mode · auto mode handles these prompts for you", False),
-        ("4", "No", False),
+        (
+            "2",
+            "Yes, and switch to accept edits (auto-approve file edits and common file commands)"
+            " for this session (shift+tab)",
+            False,
+        ),
+        ("3", "No", False),
     ],
     "plan-approval": PLAN_OPTIONS,
     "plan-approval-long-plan": PLAN_OPTIONS,

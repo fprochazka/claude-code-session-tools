@@ -1,0 +1,50 @@
+
+[38;5;174m ▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code[0m [38;5;241mv2.1.339[39m
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;241mHaiku 5.5 · Example Team Plan[39m
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;241m/tmp/ccst-screen-mNpo7t/captures/labs-60/mcp[39m
+
+  [1mUpdated: 40 features, 270 fixes, 117 other changes[0m
+  [38;5;241mcode.claude.com/docs/en/changelog for details[39m
+
+
+[38;5;241m[48;5;255m❯ [38;5;16mRun exactly this bash command with the Bash tool: sleep [39m
+  [38;5;16m20 && echo done-sleeping[39m
+
+[49m  [38;5;241mRan [1m1[0m[38;5;241m shell command [39m
+
+[38;5;16m●[39m The command ran as written and printed [38;5;105mdone-sleeping[39m.
+
+[38;5;241m✻[39m [38;5;241mCogitated for 22s · done 11:56[39m
+
+[38;5;241m[48;5;255m❯ [38;5;16mRun exactly this bash command with the Bash tool, nothing[39m
+  [38;5;16melse: chmod 600 /tmp/ccst-screen-mNpo7t/claude-code-2-1-[39m
+  [38;5;16m339/misc-nonexistent.txt[39m
+
+[38;5;241m[49m [39m Setting file mode to 600 on the given path
+[38;5;241m  ⎿  $ chmod 600 /tmp/ccst-screen-mNpo7t/claude-code-2-1-339
+[39m     [38;5;241m/misc-nonexistent.txt[39m
+
+
+
+
+
+
+
+
+[38;5;105m────────────────────────────────────────────────────────────
+[39m [1m[38;5;105mBash command[0m
+ [38;5;241mSet file mode to 600 on the given path[39m
+
+[38;5;248m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+[39m chmod 600 /tmp/ccst-screen-mNpo7t/claude-code-2-1-339/misc
+ -nonexistent.txt
+[38;5;248m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+[39m Do you want to proceed?
+ [38;5;105m❯[39m [38;5;241m1. [38;5;105mYes[39m
+   [38;5;241m2. [39mYes, and don’t ask again for: chmod 600 *
+   [38;5;241m3. [39mYes, and switch to auto mode[38;5;241m · auto mode handles [39m
+      [38;5;241mthese prompts for you[39m
+   [38;5;241m4. [39mNo
+
+ [38;5;241mTab to amend · Esc to cancel[39m

@@ -20,6 +20,11 @@ EXPECTED = {
     "busy-tool-2-1-339": Classification("busy"),
     # AskUserQuestion with one single-select question: a generic dialog, titled by the question's header.
     "ask-user-question": Classification("dialog", "Ask · Color"),
+    # One multi-select question: checkboxes in the labels and a `Submit` row without a number.
+    "ask-user-question-multi": Classification("dialog", "Ask · Fruits"),
+    "ask-user-question-multi-toggled": Classification("dialog", "Ask · Fruits"),
+    # The selection moved onto the `Submit` row, whose text starts further right than the glyph's usual space.
+    "ask-user-question-multi-submit": Classification("dialog", "Ask · Fruits"),
     # `/exit` while a background shell runs.
     "dialog-exit-background": Classification("dialog", "Background work is running"),
     "dialog-imports": Classification("dialog", "Allow external CLAUDE.md file imports?"),
@@ -33,8 +38,12 @@ EXPECTED = {
     "dialog-trust-with-mcp": Classification("dialog", "Accessing workspace:"),
     "permission-bash": Classification("permission_prompt", "Bash command"),
     "permission-bash-2-1-339": Classification("permission_prompt", "Bash command"),
+    # A pane of 60 columns: the third choice wraps onto a second line.
+    "permission-bash-60col": Classification("permission_prompt", "Bash command"),
     # The Write tool creating a file, in a pane wide enough for every choice on one line.
     "permission-edit": Classification("permission_prompt", "Create file"),
+    # A pane of 100 columns: the second choice wraps onto a second line.
+    "permission-edit-narrow": Classification("permission_prompt", "Create file"),
     "plan-approval": Classification("plan_approval", "Ready to code?"),
     # A plan longer than the pane: the dialog clips the plan and keeps its title.
     "plan-approval-long-plan": Classification("plan_approval", "Ready to code?"),
@@ -172,8 +181,39 @@ BASH_OPTIONS: list[tuple[str | None, str, bool]] = [
     ("3", "Yes, and switch to auto mode · auto mode handles these prompts for you", False),
     ("4", "No", False),
 ]
+EDIT_OPTIONS: list[tuple[str | None, str, bool]] = [
+    ("1", "Yes", True),
+    (
+        "2",
+        "Yes, and switch to accept edits (auto-approve file edits and common file commands)"
+        " for this session (shift+tab)",
+        False,
+    ),
+    ("3", "No", False),
+]
 OPTIONS: dict[str, list[tuple[str | None, str, bool]]] = {
     "ask-user-question": [("1", "Red", True), ("2", "Blue", False), ("3", "Type something else", False)],
+    "ask-user-question-multi": [
+        ("1", "[ ] Apple", True),
+        ("2", "[ ] Pear", False),
+        ("3", "[ ] Plum", False),
+        ("4", "[ ] Type something else", False),
+        (None, "Submit", False),
+    ],
+    "ask-user-question-multi-submit": [
+        ("1", "[ ] Apple", False),
+        ("2", "[ ] Pear", False),
+        ("3", "[ ] Plum", False),
+        ("4", "[ ] Type something else", False),
+        (None, "Submit", True),
+    ],
+    "ask-user-question-multi-toggled": [
+        ("1", "[✔] Apple", True),
+        ("2", "[ ] Pear", False),
+        ("3", "[ ] Plum", False),
+        ("4", "[ ] Type something else", False),
+        (None, "Submit", False),
+    ],
     "dialog-exit-background": [
         ("1", "Exit and stop tasks", True),
         ("2", "Move to background and exit", False),
@@ -202,16 +242,9 @@ OPTIONS: dict[str, list[tuple[str | None, str, bool]]] = {
     ],
     "permission-bash": BASH_OPTIONS,
     "permission-bash-2-1-339": BASH_OPTIONS,
-    "permission-edit": [
-        ("1", "Yes", True),
-        (
-            "2",
-            "Yes, and switch to accept edits (auto-approve file edits and common file commands)"
-            " for this session (shift+tab)",
-            False,
-        ),
-        ("3", "No", False),
-    ],
+    "permission-bash-60col": BASH_OPTIONS,
+    "permission-edit": EDIT_OPTIONS,
+    "permission-edit-narrow": EDIT_OPTIONS,
     "plan-approval": PLAN_OPTIONS,
     "plan-approval-long-plan": PLAN_OPTIONS,
     "plan-approval-scroll-arrow": PLAN_OPTIONS,
@@ -307,6 +340,97 @@ def test_a_dialog_that_shows_the_plan_footer_text_without_the_plan_title_is_no_p
         " Esc to cancel\n"
     )
     assert classify(screen) == Classification("permission_prompt", "Bash command")
+
+
+def test_a_selection_below_a_description_keeps_the_choices_above_it() -> None:
+    screen = (
+        f"{'─' * 40}\n"
+        "  Ask · Color\n"
+        "  Which color do you pick?\n"
+        "    1. Red\n"
+        "       Pick red\n"
+        "  ❯ 2. Blue\n"
+        "       Pick blue\n"
+        "    3. Type something else\n"
+        "\n"
+        "  ↑/↓ to navigate · Enter to select · Esc to cancel\n"
+    )
+    assert classify(screen).options == (
+        Option("1", "Red", False),
+        Option("2", "Blue", True),
+        Option("3", "Type something else", False),
+    )
+
+
+def test_a_line_under_a_label_that_fits_its_line_is_no_part_of_the_label() -> None:
+    """A description at the label's column reads like the rest of a wrapped label. Only a label that left no room on
+    its line for the next word continues on the next line."""
+    rule = "─" * 60
+    fits = (
+        f"{rule}\n Bash command\n Do you want to proceed?\n ❯ 1. Yes, and keep going\n      on this\n   2. No\n\n"
+        " Esc to cancel\n"
+    )
+    assert classify(fits).options == (Option("1", "Yes, and keep going", True), Option("2", "No", False))
+    long = "Yes, and keep going until every step of it is done."
+    wraps = fits.replace("Yes, and keep going", long)
+    assert classify(wraps).options == (Option("1", f"{long} on this", True), Option("2", "No", False))
+
+
+def test_a_wrapped_hint_under_a_plan_choice_is_no_part_of_its_label() -> None:
+    """In a pane of about 43 columns or fewer, the plan dialog's ``shift+tab to approve with this feedback`` wraps."""
+    screen = (
+        f"{'─' * 43}\n"
+        " Ready to code?\n\n Here is Claude's plan:\n  Do a thing.\n\n"
+        "  Would you like to proceed?\n\n"
+        "  ❯ 1. Yes, and use auto mode\n"
+        "    2. Yes, manually approve edits\n"
+        "    3. Tell Claude what to change\n"
+        "       shift+tab to approve with this\n"
+        "       feedback\n\n"
+        "  ctrl+g to edit in Vim · …x.md · Esc to cancel\n"
+    )
+    assert classify(screen).options == tuple(Option(key, label, selected) for key, label, selected in PLAN_OPTIONS)
+
+
+def test_a_grey_description_under_a_label_that_reaches_the_edge_is_no_part_of_the_label() -> None:
+    """AskUserQuestion draws a choice's description at the label's column, in grey. The rest of a wrapped label keeps
+    the label's color."""
+    label = "An option whose label nearly fills the whole line ok"
+    screen = (
+        f"{'─' * 60}\n  Ask · Color\n  Which do you pick?\n\n"
+        f"  \x1b[38;5;105m❯\x1b[39m \x1b[38;5;241m1.\x1b[39m \x1b[38;5;105m{label}\x1b[39m\n"
+        "       \x1b[38;5;241mPick this one\x1b[39m\n"
+        "    \x1b[38;5;241m2.\x1b[39m Blue\n"
+        "       \x1b[38;5;241mPick blue\x1b[39m\n\n"
+        "  \x1b[38;5;241m↑/↓ to navigate · Enter to select · Esc to cancel\x1b[39m\n"
+    )
+    assert classify(screen).options == (Option("1", label, True), Option("2", "Blue", False))
+
+
+def test_a_numbered_line_that_breaks_the_run_of_the_choices_is_no_choice() -> None:
+    screen = (
+        f"{'─' * 80}\n A dialog\n"
+        "   1. step from body\n"
+        "      more body text\n"
+        " ❯ 1. Yes\n   2. No\n\n Enter to confirm · Esc to cancel\n"
+    )
+    assert classify(screen).options == (Option("1", "Yes", True), Option("2", "No", False))
+
+
+@pytest.mark.parametrize("picked", ["   ❯ picked", "   ❯    picked"])
+def test_a_selection_glyph_in_the_command_text_is_no_selection(picked: str) -> None:
+    rule, dashes = "─" * 80, "╌" * 80
+    lines = [rule, " Bash command", dashes, " cat <<'EOF'", picked, " EOF", dashes, " Do you want to proceed?"]
+    screen = "\n".join([*lines, " ❯ 1. Yes", "   2. No", " Esc to cancel · Tab to amend", ""])
+    assert classify(screen).options == (Option("1", "Yes", True), Option("2", "No", False))
+
+
+def test_a_numbered_line_above_an_unnumbered_selection_is_no_choice_without_checkboxes() -> None:
+    """Only a multi-select draws an unnumbered row, ``Submit``, under numbered choices, and its labels have
+    checkboxes."""
+    lines = ["─" * 80, " Accessing workspace:", "   1. read files", "      deeper", " ❯ No, exit", "   Yes, I trust"]
+    screen = "\n".join([*lines, " Enter to confirm · Esc to cancel", ""])
+    assert classify(screen).options == (Option(None, "No, exit", True), Option(None, "Yes, I trust", False))
 
 
 def esc_dialog(footer: str) -> str:

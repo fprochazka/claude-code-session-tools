@@ -24,6 +24,8 @@ EXPECTED = {
     "dialog-exit-background": Classification("dialog", "Background work is running"),
     "dialog-imports": Classification("dialog", "Allow external CLAUDE.md file imports?"),
     "dialog-mcp": Classification("dialog", "New MCP server found in this project: ccst-dummy"),
+    # Claude Code 2.1.339 offers `Esc to reject` here instead of `Esc to cancel`.
+    "dialog-mcp-2-1-339": Classification("dialog", "New MCP server found in this project: dummy"),
     "dialog-model-picker": Classification("dialog", "Select model"),
     "dialog-trust": Classification("dialog", "Accessing workspace:"),
     "dialog-trust-2-1-339": Classification("dialog", "Accessing workspace:"),
@@ -185,6 +187,11 @@ OPTIONS: dict[str, list[tuple[str | None, str, bool]]] = {
         (None, "Use this and all future MCP servers in this project", False),
         (None, "Continue without using this MCP server", True),
     ],
+    "dialog-mcp-2-1-339": [
+        (None, "Use this MCP server", False),
+        (None, "Use this and all future MCP servers in this project", False),
+        (None, "Continue without using this MCP server", True),
+    ],
     "dialog-imports": [(None, "No, disable external imports", True), (None, "Yes, allow external imports", False)],
     "dialog-model-picker": [
         ("1", "Default (recommended)  Opus 5.5 · Best for everyday, complex tasks", False),
@@ -296,9 +303,55 @@ def test_a_dialog_that_shows_the_plan_footer_text_without_the_plan_title_is_no_p
         " ❯ 1. Yes\n"
         "   2. No\n"
         "\n"
-        " ctrl+g to edit in Vim · Esc to cancel\n"
+        " ctrl+g to edit in Vim\n"
+        " Esc to cancel\n"
     )
     assert classify(screen) == Classification("permission_prompt", "Bash command")
+
+
+def esc_dialog(footer: str) -> str:
+    return f"{'─' * 40}\n A dialog\n ❯ First\n   Second\n\n {footer}\n"
+
+
+@pytest.mark.parametrize(
+    "footer",
+    [
+        "Enter to confirm · Esc to cancel",
+        "Enter to confirm · Esc to reject",
+        "Esc to cancel · Tab to amend",
+        "↑/↓ to navigate · Enter to select · Esc to cancel",
+        # The multi-select AskUserQuestion.
+        "↑/↓ to navigate · Space to toggle · Esc to cancel",
+    ],
+)
+def test_a_dialog_footer_is_a_line_of_hints_with_an_esc_hint(footer: str) -> None:
+    assert classify(esc_dialog(footer)) == Classification("dialog", "A dialog")
+
+
+@pytest.mark.parametrize(
+    "footer",
+    [
+        # Plan or transcript text at the bottom of the screen that mentions the key inside a sentence.
+        "Press Esc to cancel the run, or wait for it.",
+        "A plan step: when the user presses Esc to cancel · the export stops.",
+        "- Esc to cancel",
+        "Enter to confirm · press Esc to cancel",
+        # Running sessions show this under the prompt box, in lower case.
+        "⏸ manual mode on · esc to interrupt",
+        "Enter to confirm",
+    ],
+)
+def test_a_line_that_only_mentions_the_esc_key_is_no_dialog_footer(footer: str) -> None:
+    assert classify(esc_dialog(footer)).state == "unknown"
+
+
+def test_a_plan_approval_without_its_title_and_with_the_esc_footer_is_unknown() -> None:
+    """``unknown-plan-approval-no-title-esc-footer``: derived from the 2.1.325 fixture of a 12-line pane, with the
+    ``· Esc to cancel`` that Claude Code 2.1.339 adds to the footer. The generic dialog rule must not take the plan
+    dialog's footer, or this screen reads as a ``dialog`` titled by whatever line is left at its top."""
+    screen = fixture("unknown-plan-approval-no-title").replace("foamy-nygaard.md", "foamy-nygaard.md · Esc to cancel")
+    assert "· Esc to cancel" in screen
+    assert classify(screen) == Classification("unknown")
 
 
 def box(prompt_line: str, *, above: str = "", footer: str = "  ⏸ manual mode on") -> str:

@@ -70,7 +70,7 @@ _MAX_FOOTER_LINES = 6
 _SPINNER_LOOKBACK = 4
 """Non-empty lines above the prompt box searched for the spinner; a tip line can sit between them."""
 _FOOTER_LOOKBACK = 3
-"""A dialog's ``Esc to cancel`` footer is among this many last non-empty lines; a closing rule can follow it."""
+"""A dialog's footer is among this many last non-empty lines; a closing rule can follow it."""
 
 # ``✻ Hallucinating… (7s · ↓ 663 tokens · thought for 2s)``. A finished turn keeps the glyph but reads
 # ``✻ Cooked for 10s · done 12:24``, with no ellipsis and no running time, so it does not match.
@@ -78,7 +78,10 @@ _SPINNER = re.compile(r"^[·✢✳✶✻✽*] \S[^…]*… \((\d+[smh]\b|.*esc t
 _DIALOG_SELECTION = re.compile(r"^\s+❯ \S")
 _NUMBERED_SELECTION = re.compile(r"^\s+❯ \d+\. \S")
 _PERMISSION_QUESTION = re.compile(r"^\s*Do you want to .+\?$")
-_DIALOG_FOOTER = "Esc to cancel"
+_HINT_SEPARATOR = " · "
+_ESC_HINT = re.compile(r"Esc to [a-z]+")
+"""The hint that names the key closing a dialog: ``Esc to cancel``, ``Esc to reject``. Busy sessions show ``esc to
+interrupt`` under the prompt box, in lower case, which is no dialog footer."""
 _PLAN_QUESTION = "Would you like to proceed?"
 _PLAN_FOOTER = "ctrl+g to edit in"
 _PLAN_TITLE = re.compile(r"^Ready to code\?(?:\s+[↑↓]{1,2})?$")
@@ -280,9 +283,20 @@ def _options(block: list[str]) -> tuple[Option, ...]:
     return tuple(options[index] for index in sorted(options))
 
 
+def _is_dialog_footer(text: str) -> bool:
+    """A line of hints separated by `` · ``, one of them ``Esc to <word>``, such as ``Enter to confirm · Esc to
+    reject``. A sentence that mentions the key is no footer. Neither is the plan approval's ``ctrl+g to edit in …``
+    footer: when the plan dialog has lost its title, the screen must read ``unknown``, not a dialog with a stray
+    title."""
+    stripped = text.strip()
+    if stripped.startswith(_PLAN_FOOTER):
+        return False
+    return any(_ESC_HINT.fullmatch(hint) for hint in stripped.split(_HINT_SEPARATOR))
+
+
 def _classify_dialog(texts: list[str]) -> Classification:
     filled = [index for index, line in enumerate(texts) if line.strip()]
-    footer = next((i for i in reversed(filled[-_FOOTER_LOOKBACK:]) if _DIALOG_FOOTER in texts[i]), None)
+    footer = next((i for i in reversed(filled[-_FOOTER_LOOKBACK:]) if _is_dialog_footer(texts[i])), None)
     if footer is None:
         return Classification("unknown")
     top = next((i for i in range(footer - 1, -1, -1) if _is_border(texts[i])), None)
@@ -329,7 +343,8 @@ def classify(captured: str, cursor: tuple[int, int] | None = None) -> Classifica
       on the line of the glyph, and the cursor is right after the glyph. Without the cursor it is ``unknown``.
     - ``prompt_has_input``: the same, with typed text in it.
     - ``busy``: the prompt box shows the spinner above it or the greyed glyph, whatever the box holds.
-    - ``dialog``: a bordered box with a ``❯`` selection and an ``Esc to cancel`` footer, such as a startup dialog.
+    - ``dialog``: a bordered box with a ``❯`` selection and a footer of hints with an ``Esc to …`` one, such as a
+      startup dialog.
     - ``permission_prompt``: such a box that asks ``Do you want to …?`` with numbered options.
     - ``plan_approval``: the plan approval dialog of ``ExitPlanMode``, a bordered box titled ``Ready to code?`` that
       asks ``Would you like to proceed?`` with numbered options and ends with a ``ctrl+g to edit in …`` line.

@@ -1,0 +1,84 @@
+  ⎿  “Plan ready for approval” → uds:/run/user/1000/cc-socks/41000.sock
+  ⎿  Allowed by auto mode
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+   Ready to code?
+   Here is Claude's plan:
+
+  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+   Plan: notes-cli exports a notebook to Markdown files and keeps the links between the notes working
+
+   Sources:
+   - The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with
+   - reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists them in order. The
+   - walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes with
+   - same title get a numeric suffix, and the index file lists them in order. The export walks the notebook in title
+
+   writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run
+
+   Context
+
+   checksums and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists them in order. The export walks the notebook in title order, writes one Markdown file
+   - note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares
+   - and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the
+   - file lists them in order. The export walks the notebook in title order,
+
+   What the earlier sketch got right, which this plan keeps:
+   - one Markdown file per note, rewrites the links between notes to relative paths,
+   - the attachments next to the files, and reports every note it could not convert, with the reason. A
+   - run compares checksums and rewrites only the notes that changed since the last export. Notes with the same title get a numeric
+
+   Decisions (they win over the earlier sketch where they differ)
+
+   - and the index file lists them in order. The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and
+   - every note it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists them in order. The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies
+   - attachments next to the files, and
+     - every note it could not convert, with the reason. A second run
+     - checksums and rewrites only the notes that changed since the last export. Notes with
+     - same title get a numeric suffix, and the
+   - file lists them in order. The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to
+     a. paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares checksums and rewrites
+     b. the notes that changed since the last export.
+     c. with the same title
+     - a numeric suffix, and the index file lists them in order. The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every
+     - it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes with the same
+     - get a numeric suffix, and the index file lists them in order. The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to relative
+   - copies the attachments next to the files, and
+     - every note it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists them in order. The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to
+     - paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists them in order. The export walks the notebook in title
+     - writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares
+     - and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists them in order. The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between
+     - to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares checksums and
+     - only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists them in order. The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not
+   - with the reason. A second run compares
+     - and rewrites only the
+       - that changed since the last export. Notes with the
+       - title get a numeric suffix, and the index file lists them in order. The
+       - walks the notebook in title order,
+       - one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and
+     - every note it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes
+     - the same title get a numeric suffix, and the index file lists them in order. The export walks the notebook in title order, writes
+     - Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since
+     - last export. Notes with the same title get a numeric suffix, and the index file lists
+   - in order. The export walks the notebook
+     - title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every
+     - it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists them in order. The export walks the notebook in title order, writes one
+     - file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists them in order. The export
+     - the notebook in title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares
+   - and rewrites
+     - the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists them in order. The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second
+       compares checksums and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and
+     - index file lists them in order. The export walks the notebook in title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes with the
+       title get a numeric suffix, and the index file lists them in order. The export walks the
+     - in title order, writes one Markdown file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports every note it could not convert, with the reason. A second run compares checksums and rewrites only the notes that changed since the last export. Notes with the same title get a numeric suffix, and the index file lists
+     - in order. The export walks the notebook in title order, writes one
+   - file per note, rewrites the links between notes to relative paths, copies the attachments next to the files, and reports                                                                                                                                                                                                                                                                          ↓
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Would you like to proceed?
+
+   ❯ 1. Yes, and use auto mode
+     2. Yes, manually approve edits
+     3. Tell Claude what to change
+        shift+tab to approve with this feedback
+
+   ctrl+g to edit in Vim · .claude/plans/steady-wandering-notebook-of-the-notes-cli-export-plan-for-review.md · Esc to cancel
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ccst-plan-esc ─

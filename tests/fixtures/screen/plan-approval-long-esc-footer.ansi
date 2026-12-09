@@ -1,0 +1,50 @@
+
+[38;5;241m  ⎿  /plan to preview[39m
+[38;5;105m▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+[39m   [1m[38;5;105mReady to code?[0m
+   [38;5;241mHere is Claude's plan:[39m
+
+  [38;5;248m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌[39m
+   1. Step 1: write line 1 of hello.txt
+   2. Step 2: write line 2 of hello.txt
+   3. Step 3: write line 3 of hello.txt
+   4. Step 4: write line 4 of hello.txt
+   5. Step 5: write line 5 of hello.txt
+   6. Step 6: write line 6 of hello.txt
+   7. Step 7: write line 7 of hello.txt
+   8. Step 8: write line 8 of hello.txt
+   9. Step 9: write line 9 of hello.txt
+   10. Step 10: write line 10 of hello.txt
+   11. Step 11: write line 11 of hello.txt
+   12. Step 12: write line 12 of hello.txt
+   13. Step 13: write line 13 of hello.txt
+   14. Step 14: write line 14 of hello.txt
+   15. Step 15: write line 15 of hello.txt
+   16. Step 16: write line 16 of hello.txt
+   17. Step 17: write line 17 of hello.txt
+   18. Step 18: write line 18 of hello.txt
+   19. Step 19: write line 19 of hello.txt
+   20. Step 20: write line 20 of hello.txt
+   21. Step 21: write line 21 of hello.txt
+   22. Step 22: write line 22 of hello.txt
+   23. Step 23: write line 23 of hello.txt
+   24. Step 24: write line 24 of hello.txt
+   25. Step 25: write line 25 of hello.txt
+   26. Step 26: write line 26 of hello.txt
+   27. Step 27: write line 27 of hello.txt
+   28. Step 28: write line 28 of hello.txt
+   29. Step 29: write line 29 of hello.txt
+   30. Step 30: write line 30 of hello.txt
+   31. Step 31: write line 31 of hello.txt
+   32. Step 32: write line 32 of hello.txt
+   33. Step 33: write line 33 of hello.txt
+   34. Step 34: write line 34 of hello.txt                                                                                                                                                             [38;5;241m↓
+[39m  [38;5;105m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
+   Would you like to proceed?
+
+   [38;5;105m❯[39m [38;5;241m1. [38;5;105mYes, and use auto mode[39m
+     [38;5;241m2. [39mYes, manually approve edits
+     [38;5;241m3. Tell Claude what to change[39m
+        [38;5;241mshift+tab to approve with this feedback[39m
+
+   [38;5;241mctrl+g to edit in Vim · .claude/plans/plan-adding-a-hello-txt-fancy-gosling.md · Esc to cancel[39m

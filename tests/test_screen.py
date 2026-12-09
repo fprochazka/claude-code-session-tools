@@ -38,6 +38,16 @@ EXPECTED = {
     "plan-approval-long-plan": Classification("plan_approval", "Ready to code?"),
     # A pane of 16 lines: the title line ends with the scroll arrow.
     "plan-approval-scroll-arrow": Classification("plan_approval", "Ready to code?"),
+    # Claude Code 2.1.339 ends the footer with `· Esc to cancel`, which the generic dialog rule also matches.
+    "plan-approval-esc-footer": Classification("plan_approval", "Ready to code?"),
+    "plan-approval-narrow": Classification("plan_approval", "Ready to code?"),
+    # A pane of 70 columns: the footer shortens the plan file path with `…`.
+    "plan-approval-70col": Classification("plan_approval", "Ready to code?"),
+    "plan-approval-long-esc-footer": Classification("plan_approval", "Ready to code?"),
+    "plan-approval-feedback-selected": Classification("plan_approval", "Ready to code?"),
+    # Built from a plain-text capture without escape sequences of a pane of 392 columns, where this dialog first read as
+    # `dialog`. The dialog structure is as captured; the plan body is replaced with made-up text of the same shape.
+    "plan-approval-esc-footer-plain": Classification("plan_approval", "Ready to code?"),
     "prompt-empty-after-interrupt": Classification("prompt_empty"),
     "prompt-empty-after-interrupt-cursor": Classification("prompt_empty"),
     "prompt-empty-after-turn": Classification("prompt_empty"),
@@ -198,6 +208,16 @@ OPTIONS: dict[str, list[tuple[str | None, str, bool]]] = {
     "plan-approval": PLAN_OPTIONS,
     "plan-approval-long-plan": PLAN_OPTIONS,
     "plan-approval-scroll-arrow": PLAN_OPTIONS,
+    "plan-approval-esc-footer": PLAN_OPTIONS,
+    "plan-approval-narrow": PLAN_OPTIONS,
+    "plan-approval-70col": PLAN_OPTIONS,
+    "plan-approval-long-esc-footer": PLAN_OPTIONS,
+    "plan-approval-feedback-selected": [
+        ("1", "Yes, and use auto mode", False),
+        ("2", "Yes, manually approve edits", False),
+        ("3", "Tell Claude what to change", True),
+    ],
+    "plan-approval-esc-footer-plain": PLAN_OPTIONS,
 }
 
 
@@ -236,8 +256,15 @@ def plan_dialog(
     )
 
 
-def test_the_options_of_a_plan_approval_come_after_its_question() -> None:
-    found = classify(plan_dialog())
+@pytest.mark.parametrize(
+    "footer",
+    [
+        "ctrl+g to edit in Vim · .claude/plans/a-plan.md",
+        "ctrl+g to edit in Vim · .claude/plans/a-plan.md · Esc to cancel",
+    ],
+)
+def test_the_options_of_a_plan_approval_come_after_its_question(footer: str) -> None:
+    found = classify(plan_dialog(footer=footer))
     assert found == Classification("plan_approval", "Ready to code?")
     assert found.options == (
         Option("1", "Yes, auto-accept edits", True),
@@ -258,6 +285,20 @@ def test_the_options_of_a_plan_approval_come_after_its_question() -> None:
 )
 def test_a_plan_approval_that_lacks_any_part_is_unknown(screen: str) -> None:
     assert classify(screen).state == "unknown"
+
+
+def test_a_dialog_that_shows_the_plan_footer_text_without_the_plan_title_is_no_plan_approval() -> None:
+    screen = (
+        f"{'─' * 40}\n"
+        " Bash command\n"
+        " echo 'Would you like to proceed?'\n"
+        " Do you want to proceed?\n"
+        " ❯ 1. Yes\n"
+        "   2. No\n"
+        "\n"
+        " ctrl+g to edit in Vim · Esc to cancel\n"
+    )
+    assert classify(screen) == Classification("permission_prompt", "Bash command")
 
 
 def box(prompt_line: str, *, above: str = "", footer: str = "  ⏸ manual mode on") -> str:

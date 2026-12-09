@@ -302,8 +302,8 @@ def _classify_dialog(texts: list[str]) -> Classification:
 
 def _classify_plan_approval(texts: list[str]) -> Classification:
     """The dialog of ``ExitPlanMode``: ``Ready to code?``, the plan, the question, numbered choices, and a
-    ``ctrl+g to edit in …`` footer instead of ``Esc to cancel``. Only the choices after the question count, because
-    the plan above them can hold numbered lines too."""
+    ``ctrl+g to edit in …`` footer, which Claude Code 2.1.339 ends with ``· Esc to cancel``. Only the choices after the
+    question count, because the plan above them can hold numbered lines too."""
     filled = [index for index, line in enumerate(texts) if line.strip()]
     footer = next((i for i in reversed(filled[-_FOOTER_LOOKBACK:]) if texts[i].strip().startswith(_PLAN_FOOTER)), None)
     if footer is None:
@@ -339,9 +339,11 @@ def classify(captured: str, cursor: tuple[int, int] | None = None) -> Classifica
     cells = parse(captured)
     texts = ["".join(cell.char for cell in line).rstrip() for line in cells]
     box = _prompt_box(texts)
-    dialog = _classify_dialog(texts)
+    # The plan rule first: it needs the title, the question and the ``ctrl+g`` footer, while the generic dialog rule
+    # also claims the plan approval whose footer ends with ``Esc to cancel``.
+    dialog = _classify_plan_approval(texts)
     if dialog.state == "unknown":
-        dialog = _classify_plan_approval(texts)
+        dialog = _classify_dialog(texts)
     if box is None:
         return dialog
     if dialog.state != "unknown" or "\x1b[" not in captured:

@@ -1,0 +1,50 @@
+
+[38;5;241m  ⎿  /plan to preview[39m
+[38;5;105m▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+[39m   [1m[38;5;105mReady to code?[0m
+   [38;5;241mHere is Claude's plan:[39m
+
+  [38;5;248m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌[39m
+   [1;3;4mPlan: add hello.txt[0m
+
+   - Context: the user wants a [38;5;105mhello.txt[39m file containing the text [38;5;105mhello[39m.
+   - Create [38;5;105mhello.txt[39m in the working directory ([38;5;105m.../dialog-lab/mcp/[39m) with the content [38;5;105mhello[39m and a
+     trailing newline.
+   - No other files are touched.
+   - Verify by reading the file back and checking the content is [38;5;105mhello[39m.
+  [38;5;248m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌[39m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;105m────────────────────────────────────────────────────────────────────────────────────────────────[39m
+   Would you like to proceed?
+
+   [38;5;105m❯[39m [38;5;241m1. [38;5;105mYes, and use auto mode[39m
+     [38;5;241m2. [39mYes, manually approve edits
+     [38;5;241m3. Tell Claude what to change[39m
+        [38;5;241mshift+tab to approve with this feedback[39m
+
+   [38;5;241mctrl+g to edit in Vim · .claude/plans/plan-adding-a-hello-txt-fancy-gosling.md · Esc to cancel[39m

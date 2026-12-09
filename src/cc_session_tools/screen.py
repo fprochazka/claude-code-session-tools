@@ -5,10 +5,10 @@ to a startup dialog. Typing is safe only into an empty prompt, and the registry 
 before the session has a usable record, and text a human has half typed is in no record at all. So this module reads
 the screen.
 
-It is a heuristic over Claude Code's TUI text, box drawing and colors, matched against captures of Claude Code 2.1.325,
-and it breaks when the UI changes. Every rule therefore checks for what it has seen and answers ``unknown`` for
-anything else: a wrong ``prompt_empty`` makes a coordinator type into a dialog or over someone's half-typed text, while
-``unknown`` only makes it wait.
+It is a heuristic over Claude Code's TUI text, box drawing and colors, matched against captures of Claude Code 2.1.325
+and 2.1.339, and it breaks when the UI changes. Every rule therefore checks for what it has seen and answers ``unknown``
+for anything else: a wrong ``prompt_empty`` makes a coordinator type into a dialog or over someone's half-typed text,
+while ``unknown`` only makes it wait.
 
 The input must be captured with ``-e``. The dimmed placeholder (``Try "…"``) and suggestion read the same as typed text
 without attributes, and the prompt glyph turns grey while the session works, also when no spinner line is visible. A
@@ -27,8 +27,8 @@ Known gaps:
 - Vim mode's NORMAL mode reads as ``prompt_empty``, although it takes typed keys as commands. Its screen differs from
   INSERT mode only in the footer, which loses ``-- INSERT --`` and then looks like the footer of a session without vim
   mode, and tmux 3.4 reports no cursor shape. Whether a session has vim mode on is in its settings, not on its screen.
-- Only a Bash permission prompt was captured. Edit and WebFetch permission prompts should match the same ``Do you want
-  to …?`` rule, untested.
+- Only the Bash permission prompt and the Write tool's ``Create file`` prompt were captured. Edit and WebFetch
+  permission prompts should match the same ``Do you want to …?`` rule, untested.
 - The plan approval dialog clips a plan too long for the pane and keeps its title on screen, with a ``↓`` at the end of
   the title line when the plan scrolls. Only in a pane of about 12 lines or fewer does the title go, and the choices
   with it but the selected one; the screen then reads ``unknown``.
@@ -37,7 +37,7 @@ Known gaps:
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 ScreenState = Literal[
@@ -70,20 +70,29 @@ _MAX_FOOTER_LINES = 6
 _SPINNER_LOOKBACK = 4
 """Non-empty lines above the prompt box searched for the spinner; a tip line can sit between them."""
 _FOOTER_LOOKBACK = 3
-"""A dialog's ``Esc to cancel`` footer is among this many last non-empty lines; a closing rule can follow it."""
+"""A dialog's footer is among this many last non-empty lines; a closing rule can follow it."""
 
 # ``✻ Hallucinating… (7s · ↓ 663 tokens · thought for 2s)``. A finished turn keeps the glyph but reads
 # ``✻ Cooked for 10s · done 12:24``, with no ellipsis and no running time, so it does not match.
 _SPINNER = re.compile(r"^[·✢✳✶✻✽*] \S[^…]*… \((\d+[smh]\b|.*esc to interrupt)")
-_DIALOG_SELECTION = re.compile(r"^\s+❯ \S")
+_DIALOG_SELECTION = re.compile(r"^\s+❯ +\S")
+"""The selected choice. Its text can start further right, as on the multi-select ``Submit`` row: ``❯    Submit``."""
 _NUMBERED_SELECTION = re.compile(r"^\s+❯ \d+\. \S")
 _PERMISSION_QUESTION = re.compile(r"^\s*Do you want to .+\?$")
-_DIALOG_FOOTER = "Esc to cancel"
+_HINT_SEPARATOR = " · "
+_ESC_HINT = re.compile(r"Esc to [a-z]+")
+"""The hint that names the key closing a dialog: ``Esc to cancel``, ``Esc to reject``. Busy sessions show ``esc to
+interrupt`` under the prompt box, in lower case, which is no dialog footer."""
 _PLAN_QUESTION = "Would you like to proceed?"
 _PLAN_FOOTER = "ctrl+g to edit in"
 _PLAN_TITLE = re.compile(r"^Ready to code\?(?:\s+[↑↓]{1,2})?$")
 """The title line of the plan approval dialog, with the scroll arrows it shows when the plan does not fit."""
 _NUMBERED_OPTION = re.compile(r"^(\s*)(?:❯ )?(\d+)\.\s+(\S.*)$")
+_CHECKBOX = re.compile(r"^\[[ ✔]\] ")
+"""The checkbox at the start of a multi-select label: ``[ ]``, or ``[✔]`` when toggled on."""
+_OPTION_HINT_PREFIXES = ("shift+tab to approve",)
+"""The start of a hint Claude Code draws under a choice, no part of its label: the plan dialog's ``shift+tab to approve
+with this feedback``, which wraps in a narrow pane."""
 
 _ESCAPE = re.compile(r"\x1b(?:\[([0-9;:?]*)([@-~])|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-_])")
 
@@ -240,34 +249,43 @@ def _indent(line: str) -> int:
     return len(line) - len(line.lstrip())
 
 
-def _options(block: list[str]) -> tuple[Option, ...]:
-    """The choices around the ``❯`` selection: its line and the lines next to it that are drawn the same way.
+def _options(block: list[str], cells: list[list[Cell]], width: int) -> tuple[Option, ...]:
+    """The choices around the ``❯`` selection, top to bottom, in a dialog ``width`` columns wide.
 
-    Numbered choices have their number in the selection's number column; a line indented deeper under one, such as a
-    hint, is skipped. Choices without numbers start their text in the selection's text column. A blank line or any
-    other line ends the list.
+    Numbered choices have their number in the selection's number column, and :func:`_numbered_options` reads them.
+    Choices without numbers start their text in the selection's text column; a blank line or any other line ends the
+    list.
     """
-    selected = next(i for i, line in enumerate(block) if _DIALOG_SELECTION.match(line))
+    # A command or plan text in the box can hold a ``❯`` line too. A numbered selection is the choice; without one, the
+    # selection nearest the footer is.
+    selections = [i for i, line in enumerate(block) if _NUMBERED_SELECTION.match(line)]
+    selections = selections or [i for i, line in enumerate(block) if _DIALOG_SELECTION.match(line)]
+    selected = selections[-1]
     numbered = _NUMBERED_OPTION.match(block[selected])
-    options: dict[int, Option] = {}
     if numbered is not None:
         column = len(numbered.group(1)) + len(_PROMPT_GLYPH) + 1
+        listed = _numbered_options(block, cells, selected, selected, column, width)
+        assert listed is not None
+        return listed
+    column = block[selected].index(_PROMPT_GLYPH) + len(_PROMPT_GLYPH) + 1
+    # The selection on an unnumbered row under numbered choices, the multi-select ``Submit``: the numbers of the
+    # choices above it sit where the selection's text column starts, and their labels start with a checkbox.
+    above = selected - 1
+    while above >= 0 and block[above].strip() and _indent(block[above]) > column:
+        above -= 1
+    anchor = _NUMBERED_OPTION.match(block[above]) if above >= 0 else None
+    if anchor is not None and len(anchor.group(1)) == column:
+        submit = _numbered_options(block, cells, above, selected, column, width, checkboxes_only=True)
+        if submit is not None:
+            return submit
 
-        def option(index: int) -> Option | None:
-            match = _NUMBERED_OPTION.match(block[index])
-            if match is None or index != selected and len(match.group(1)) != column:
-                return None
-            return Option(match.group(2), match.group(3).strip(), index == selected)
+    def option(index: int) -> Option | None:
+        line = block[index]
+        if index == selected:
+            return Option(None, line.strip()[len(_PROMPT_GLYPH) :].strip(), True)
+        return Option(None, line.strip(), False) if line.strip() and _indent(line) == column else None
 
-    else:
-        column = block[selected].index(_PROMPT_GLYPH) + len(_PROMPT_GLYPH) + 1
-
-        def option(index: int) -> Option | None:
-            line = block[index]
-            if index == selected:
-                return Option(None, line.strip()[len(_PROMPT_GLYPH) :].strip(), True)
-            return Option(None, line.strip(), False) if line.strip() and _indent(line) == column else None
-
+    options: dict[int, Option] = {}
     for step in (-1, 1):
         index = selected
         while 0 <= index < len(block):
@@ -280,9 +298,134 @@ def _options(block: list[str]) -> tuple[Option, ...]:
     return tuple(options[index] for index in sorted(options))
 
 
-def _classify_dialog(texts: list[str]) -> Classification:
+def _edge_style(cells: list[Cell], *, last: bool) -> tuple[str | None, bool] | None:
+    """The color and dim attribute of a line's first or last visible character."""
+    visible = [cell for cell in cells if not cell.char.isspace()]
+    if not visible:
+        return None
+    cell = visible[-1] if last else visible[0]
+    return cell.fg, cell.dim
+
+
+def _numbered_options(
+    block: list[str],
+    cells: list[list[Cell]],
+    anchor: int,
+    selected: int,
+    column: int,
+    width: int,
+    *,
+    checkboxes_only: bool = False,
+) -> tuple[Option, ...] | None:
+    """The numbered choices around the numbered line ``anchor``, whose numbers sit in ``column``, and the rows that
+    belong to them. ``selected`` is the selection's line: ``anchor`` itself, or an unnumbered row such as the
+    multi-select ``Submit``. With ``checkboxes_only``, a list whose labels do not all start with a checkbox gives
+    ``None``: only a multi-select draws an unnumbered row under numbered choices.
+
+    The list runs over the numbered lines and the lines indented deeper than the numbers; a blank line or a shallower
+    line ends it, and so does a numbered line that does not continue the numbers 1, 2, 3 … of the selection's run, such
+    as a numbered line of a plan or a command above the choices. A deeper line is, in this order:
+
+    - a hint Claude Code draws under a choice, such as the plan dialog's ``shift+tab to approve with this feedback``,
+      skipped with the lines it wraps onto;
+    - the rest of a label too long for the dialog, which wraps onto the next line at the label's column: it is joined
+      to the label with one space when the line above could not hold its first word and both are drawn in the same
+      color;
+    - in a list whose labels start with a checkbox, a row of its own at the label's column, such as the multi-select
+      ``Submit``, listed with no key;
+    - a description, under the label or, in a checkbox list, under the text after the checkbox, which is skipped.
+
+    The color tells a description from the rest of a wrapped label: AskUserQuestion draws its descriptions at the
+    label's column, in grey. A capture without escape sequences has no colors, so there a description under a label
+    that ends within a word's width of the edge is joined to it. No captured screen does that. A label that wraps where
+    its color changes, such as a plain ``Yes, and switch to auto mode`` wrapping right before its grey ``· auto mode
+    handles …``, is not joined either; a missed join only leaves the label cut, never wrong.
+    """
+
+    def numbered(index: int) -> re.Match[str] | None:
+        match = _NUMBERED_OPTION.match(block[index])
+        return match if match is not None and (index == selected or len(match.group(1)) == column) else None
+
+    def in_list(index: int) -> bool:
+        line = block[index]
+        return index == selected or numbered(index) is not None or bool(line.strip()) and _indent(line) > column
+
+    def key(index: int) -> int:
+        match = numbered(index)
+        assert match is not None
+        return int(match.group(2))
+
+    first, last = anchor, anchor
+    run_first, run_last = anchor, anchor
+    while first > 0 and in_list(first - 1):
+        if numbered(first - 1) is not None:
+            if key(first - 1) != key(run_first) - 1:
+                break
+            run_first = first - 1
+        first -= 1
+    while last + 1 < len(block) and in_list(last + 1):
+        if numbered(last + 1) is not None:
+            if key(last + 1) != key(run_last) + 1:
+                break
+            run_last = last + 1
+        last += 1
+    first = run_first
+    matches = [match for match in map(numbered, range(first, last + 1)) if match is not None]
+    checkboxes = all(_CHECKBOX.match(match.group(3)) for match in matches)
+    if checkboxes_only and not checkboxes:
+        return None
+
+    options: list[Option] = []
+    label_column = 0
+    wraps_from: int | None = None
+    hint_column: int | None = None
+    for index in range(first, last + 1):
+        line = block[index].rstrip()
+        match = numbered(index)
+        if match is None and index == selected:
+            options.append(Option(None, line.strip()[len(_PROMPT_GLYPH) :].strip(), True))
+            wraps_from, hint_column = None, None
+            continue
+        if match is not None:
+            options.append(Option(match.group(2), match.group(3).strip(), index == selected))
+            label_column, wraps_from, hint_column = match.start(3), index, None
+            continue
+        text = line.strip()
+        if text.startswith(_OPTION_HINT_PREFIXES):
+            wraps_from, hint_column = None, _indent(line)
+        elif hint_column is not None and _indent(line) == hint_column:
+            continue
+        elif _indent(line) != label_column:
+            wraps_from, hint_column = None, None
+        elif (
+            wraps_from is not None
+            and len(block[wraps_from].rstrip()) + 1 + len(text.split()[0]) >= width
+            and _edge_style(cells[wraps_from], last=True) == _edge_style(cells[index], last=False)
+        ):
+            options[-1] = replace(options[-1], label=f"{options[-1].label} {text}")
+            wraps_from = index
+        elif checkboxes:
+            options.append(Option(None, text, False))
+            wraps_from = None
+        else:
+            wraps_from = None
+    return tuple(options)
+
+
+def _is_dialog_footer(text: str) -> bool:
+    """A line of hints separated by `` · ``, one of them ``Esc to <word>``, such as ``Enter to confirm · Esc to
+    reject``. A sentence that mentions the key is no footer. Neither is the plan approval's ``ctrl+g to edit in …``
+    footer: when the plan dialog has lost its title, the screen must read ``unknown``, not a dialog with a stray
+    title."""
+    stripped = text.strip()
+    if stripped.startswith(_PLAN_FOOTER):
+        return False
+    return any(_ESC_HINT.fullmatch(hint) for hint in stripped.split(_HINT_SEPARATOR))
+
+
+def _classify_dialog(texts: list[str], cells: list[list[Cell]]) -> Classification:
     filled = [index for index, line in enumerate(texts) if line.strip()]
-    footer = next((i for i in reversed(filled[-_FOOTER_LOOKBACK:]) if _DIALOG_FOOTER in texts[i]), None)
+    footer = next((i for i in reversed(filled[-_FOOTER_LOOKBACK:]) if _is_dialog_footer(texts[i])), None)
     if footer is None:
         return Classification("unknown")
     top = next((i for i in range(footer - 1, -1, -1) if _is_border(texts[i])), None)
@@ -294,16 +437,17 @@ def _classify_dialog(texts: list[str]) -> Classification:
     title = next((line.strip() for line in block if line.strip()), None)
     if title is None:
         return Classification("unknown")
+    width = len(texts[top].rstrip())
     numbered = any(_NUMBERED_SELECTION.match(line) for line in block)
     if numbered and any(_PERMISSION_QUESTION.match(line) for line in block):
-        return Classification("permission_prompt", title, _options(block))
-    return Classification("dialog", title, _options(block))
+        return Classification("permission_prompt", title, _options(block, cells[top + 1 : footer], width))
+    return Classification("dialog", title, _options(block, cells[top + 1 : footer], width))
 
 
-def _classify_plan_approval(texts: list[str]) -> Classification:
+def _classify_plan_approval(texts: list[str], cells: list[list[Cell]]) -> Classification:
     """The dialog of ``ExitPlanMode``: ``Ready to code?``, the plan, the question, numbered choices, and a
-    ``ctrl+g to edit in …`` footer instead of ``Esc to cancel``. Only the choices after the question count, because
-    the plan above them can hold numbered lines too."""
+    ``ctrl+g to edit in …`` footer, which Claude Code 2.1.339 ends with ``· Esc to cancel``. Only the choices after the
+    question count, because the plan above them can hold numbered lines too."""
     filled = [index for index, line in enumerate(texts) if line.strip()]
     footer = next((i for i in reversed(filled[-_FOOTER_LOOKBACK:]) if texts[i].strip().startswith(_PLAN_FOOTER)), None)
     if footer is None:
@@ -319,7 +463,8 @@ def _classify_plan_approval(texts: list[str]) -> Classification:
     choices = block[question + 1 :]
     if not any(_NUMBERED_SELECTION.match(line) for line in choices):
         return Classification("unknown")
-    return Classification("plan_approval", PLAN_APPROVAL_TITLE, _options(choices))
+    options = _options(choices, cells[top + 1 + question + 1 : footer], len(texts[top].rstrip()))
+    return Classification("plan_approval", PLAN_APPROVAL_TITLE, options)
 
 
 def classify(captured: str, cursor: tuple[int, int] | None = None) -> Classification:
@@ -329,7 +474,8 @@ def classify(captured: str, cursor: tuple[int, int] | None = None) -> Classifica
       on the line of the glyph, and the cursor is right after the glyph. Without the cursor it is ``unknown``.
     - ``prompt_has_input``: the same, with typed text in it.
     - ``busy``: the prompt box shows the spinner above it or the greyed glyph, whatever the box holds.
-    - ``dialog``: a bordered box with a ``❯`` selection and an ``Esc to cancel`` footer, such as a startup dialog.
+    - ``dialog``: a bordered box with a ``❯`` selection and a footer of hints with an ``Esc to …`` one, such as a
+      startup dialog.
     - ``permission_prompt``: such a box that asks ``Do you want to …?`` with numbered options.
     - ``plan_approval``: the plan approval dialog of ``ExitPlanMode``, a bordered box titled ``Ready to code?`` that
       asks ``Would you like to proceed?`` with numbered options and ends with a ``ctrl+g to edit in …`` line.
@@ -339,9 +485,11 @@ def classify(captured: str, cursor: tuple[int, int] | None = None) -> Classifica
     cells = parse(captured)
     texts = ["".join(cell.char for cell in line).rstrip() for line in cells]
     box = _prompt_box(texts)
-    dialog = _classify_dialog(texts)
+    # The plan rule first: it needs the title, the question and the ``ctrl+g`` footer, while the generic dialog rule
+    # also claims the plan approval whose footer ends with ``Esc to cancel``.
+    dialog = _classify_plan_approval(texts, cells)
     if dialog.state == "unknown":
-        dialog = _classify_plan_approval(texts)
+        dialog = _classify_dialog(texts, cells)
     if box is None:
         return dialog
     if dialog.state != "unknown" or "\x1b[" not in captured:

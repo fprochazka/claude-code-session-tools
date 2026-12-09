@@ -1,0 +1,50 @@
+
+[38;5;174m ▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code[0m [38;5;241mv2.1.339[39m
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;241mHaiku 5.5 · Example Team Plan[39m
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;241m/tmp/ccst-screen-mNpo7t/claude-code-2-1-339/throwaways/captures/labs/mcp[39m
+
+  [1mUpdated: 40 features, 270 fixes, 117 other changes[0m
+  [38;5;241mcode.claude.com/docs/en/changelog for details[39m
+
+
+[38;5;241m[48;5;255m❯ [38;5;16mRun exactly this bash command with the Bash tool: sleep 20 && echo done-sleeping[39m
+
+[49m  [38;5;241mRan [1m1[0m[38;5;241m shell command [39m
+
+[38;5;16m●[39m The command ran as written and printed [38;5;105mdone-sleeping[39m.
+
+[38;5;241m✻[39m [38;5;241mCogitated for 22s · done 11:56[39m
+
+[38;5;241m[48;5;255m❯ [38;5;16mRun exactly this bash command with the Bash tool, nothing else: chmod 600 [39m
+  [38;5;16m/tmp/ccst-screen-mNpo7t/claude-code-2-1-339/misc-nonexistent.txt[39m
+
+[49m  [38;5;241mDid not run [1m1[0m[38;5;241m call [39m
+[38;5;241m  ⎿  $ chmod 600 /tmp/ccst-screen-mNpo7t/claude-code-2-1-339/misc-nonexistent.txt[39m
+[38;5;241m  ⎿  Interrupted · What should Claude do instead?[39m
+
+[38;5;241m[48;5;255m❯ [38;5;16mUse the Write tool to create the file notes.txt in the current directory with the single line: [39m
+  [38;5;16mhello. Do nothing else.[39m
+
+[38;5;241m[49m●[39m [1mWrite[0m(notes.txt)
+
+
+
+
+
+
+
+[38;5;105m────────────────────────────────────────────────────────────────────────────────────────────────────
+[39m [1m[38;5;105mCreate file[0m
+ [38;5;241mnotes.txt[39m
+
+[38;5;248m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+[39m [2m 1 [0mhello
+[38;5;248m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+[39m Do you want to create [1mnotes.txt[0m?
+ [38;5;105m❯[39m [38;5;241m1. [38;5;105mYes[39m
+   [38;5;241m2. [39mYes, and switch to [1maccept edits (auto-approve file edits and common file commands)[0m for this
+      session [1m(shift+tab)
+[0m   [38;5;241m3. [39mNo
+
+ [38;5;241mTab to amend · Esc to cancel[39m

@@ -546,7 +546,12 @@ def plan_attachment(kind: str, path: Path, epoch_seconds: float) -> dict[str, An
 
 @pytest.mark.parametrize(
     ("capture", "expected"),
-    [("plan-approval", "plan approval"), ("permission-bash", "permission prompt"), ("busy-tool", "permission prompt")],
+    [
+        ("plan-approval", "plan approval"),
+        ("plan-approval-esc-footer", "plan approval"),
+        ("permission-bash", "permission prompt"),
+        ("busy-tool", "permission prompt"),
+    ],
 )
 def test_a_permission_prompt_whose_pane_shows_the_plan_dialog_waits_for_plan_approval(
     machine: Machine, fake_bin: Path, capture: str, expected: str
@@ -558,7 +563,7 @@ def test_a_permission_prompt_whose_pane_shows_the_plan_dialog_waits_for_plan_app
     data = json_of("planner", "--screen")
     assert data["waiting_for"] == expected
     assert data["raw"]["waitingFor"] == "permission prompt"
-    if capture == "plan-approval":
+    if capture.startswith("plan-approval"):
         assert (data["screen"]["state"], data["screen"]["title"]) == ("plan_approval", "Ready to code?")
         assert [o["key"] for o in data["screen"]["options"]] == ["1", "2", "3"]
         assert data["screen"]["options"][0] == {"key": "1", "label": "Yes, and use auto mode", "selected": True}

@@ -462,7 +462,8 @@ class SessionTracker:
 
         The record says ``permission prompt`` for that dialog too, so the pane of a session in that state is captured,
         when the last tmux listing showed the pane as the session's own. A screen that reads ``unknown`` may not be
-        drawn yet, and is captured once more after :attr:`screen_retry`.
+        drawn yet, and is captured once more after :attr:`screen_retry`. The watch asks only at its start and when the
+        status changes, so a plan approval dialog drawn later in the same wait stays ``permission prompt``.
         """
         session = tracked.session
         value = waiting_for(session)

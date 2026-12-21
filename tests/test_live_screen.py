@@ -121,7 +121,7 @@ class Pane:
 
 
 STABLE_DIR = Path.home() / ".cache" / "cc-session-tools" / "live-test"
-TRUST = "Accessing workspace:"
+TRUST = "Trust this folder?"  # "Accessing workspace:" before Claude Code 2.1.353
 MCP = "New MCP server found in this project"
 IMPORTS = "Allow external CLAUDE.md file imports?"
 

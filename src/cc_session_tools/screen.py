@@ -5,24 +5,26 @@ to a startup dialog. Typing is safe only into an empty prompt, and the registry 
 before the session has a usable record, and text a human has half typed is in no record at all. So this module reads
 the screen.
 
-It is a heuristic over Claude Code's TUI text, box drawing and colors, matched against captures of Claude Code 2.1.325
-and 2.1.339, and it breaks when the UI changes. Every rule therefore checks for what it has seen and answers ``unknown``
-for anything else: a wrong ``prompt_empty`` makes a coordinator type into a dialog or over someone's half-typed text,
-while ``unknown`` only makes it wait.
+It is a heuristic over Claude Code's TUI text, box drawing and colors, matched against captures of Claude Code 2.1.325,
+2.1.339 and 2.1.353, and it breaks when the UI changes. Every rule therefore checks for what it has seen and answers
+``unknown`` for anything else: a wrong ``prompt_empty`` makes a coordinator type into a dialog or over someone's
+half-typed text, while ``unknown`` only makes it wait.
 
-The input must be captured with ``-e``. The dimmed placeholder (``Try "…"``) and suggestion read the same as typed text
+The input must be captured with ``-e``. The faint placeholder (``Try "…"``) and suggestion read the same as typed text
 without attributes, and the prompt glyph turns grey while the session works, also when no spinner line is visible. A
 capture without escape sequences never yields a prompt state.
 
 An empty prompt also needs the cursor. A capture drops trailing spaces, so typed spaces look like an empty prompt, but
-they move the cursor. ``prompt_empty`` therefore requires nothing in the box but dimmed text on the glyph line, and the
-cursor right after the glyph. Typed text, a ``[Pasted text #1 +40 lines]`` marker and an ``[Image #1]`` marker are
-drawn without dim, and read as ``prompt_has_input``. Anything else in the box is ``unknown``.
+they move the cursor. ``prompt_empty`` therefore requires nothing in the box but faint text on the glyph line, and the
+cursor right after the glyph. Faint is dim, as Claude Code 2.1.339 and earlier draw the placeholder, or a grey
+foreground, as 2.1.353 draws it (256-color 240). Typed text, a ``[Pasted text #1 +40 lines]`` marker and an
+``[Image #1]`` marker are drawn in the default color without dim, and read as ``prompt_has_input``. Anything else in the
+box is ``unknown``.
 
 Known gaps:
 
-- Busy detection without a spinner relies on the grey prompt glyph of the dark theme (256-color 241 in the captures).
-  Other greys and dim count as busy too; any other glyph color gives ``unknown``.
+- Busy detection without a spinner relies on the grey prompt glyph of the dark theme (256-color 241 in the captures,
+  240 from 2.1.353). Other greys and dim count as busy too; any other glyph color gives ``unknown``.
 - There are no captures of the light themes.
 - Vim mode's NORMAL mode reads as ``prompt_empty``, although it takes typed keys as commands. Its screen differs from
   INSERT mode only in the footer, which loses ``-- INSERT --`` and then looks like the footer of a session without vim
@@ -80,9 +82,9 @@ _DIALOG_SELECTION = re.compile(r"^\s+❯ +\S")
 _NUMBERED_SELECTION = re.compile(r"^\s+❯ \d+\. \S")
 _PERMISSION_QUESTION = re.compile(r"^\s*Do you want to .+\?$")
 _HINT_SEPARATOR = " · "
-_ESC_HINT = re.compile(r"Esc to [a-z]+")
-"""The hint that names the key closing a dialog: ``Esc to cancel``, ``Esc to reject``. Busy sessions show ``esc to
-interrupt`` under the prompt box, in lower case, which is no dialog footer."""
+_ESC_HINT = re.compile(r"[Ee]sc to (?!interrupt\b)[a-z]+")
+"""The hint that names the key closing a dialog: ``Esc to cancel``, ``Esc to reject``, in lower case from Claude Code
+2.1.353 (``esc to cancel``). Busy sessions show ``esc to interrupt`` under the prompt box, which is no dialog footer."""
 _PLAN_QUESTION = "Would you like to proceed?"
 _PLAN_FOOTER = "ctrl+g to edit in"
 _PLAN_TITLE = re.compile(r"^Ready to code\?(?:\s+[↑↓]{1,2})?$")
@@ -193,7 +195,8 @@ def _is_border(text: str) -> bool:
 
 
 def _greyed(cell: Cell) -> bool:
-    """The prompt glyph as Claude Code draws it while the session works: grey (``5;241`` in the dark theme)."""
+    """The prompt glyph as Claude Code draws it while the session works: grey (``5;241`` in the dark theme, ``5;240``
+    from 2.1.353). The ``Try "…"`` placeholder of 2.1.353 is drawn in the same grey."""
     if cell.dim:
         return True
     if cell.fg in ("90", "5;8"):
@@ -235,11 +238,11 @@ def _classify_prompt(
     first = [cell for cell in cells[glyph][2:] if not cell.char.isspace()]
     rest = [cell for line in cells[glyph + 1 : bottom] for cell in line if not cell.char.isspace()]
     content = first + rest
-    if content and not any(cell.dim for cell in content):
+    if content and not any(_greyed(cell) for cell in content):
         return Classification("prompt_has_input")
-    # Typed spaces leave no mark in a capture, and the cursor is the only sign of them. Typing replaces the dimmed
-    # placeholder and suggestion, which fit on the glyph line; dimmed text anywhere else was never seen.
-    empty = not rest and all(cell.dim for cell in first)
+    # Typed spaces leave no mark in a capture, and the cursor is the only sign of them. Typing replaces the faint
+    # placeholder and suggestion, which fit on the glyph line; faint text anywhere else was never seen.
+    empty = not rest and all(_greyed(cell) for cell in first)
     if empty and cursor == (_EMPTY_CURSOR_COLUMN, glyph):
         return Classification("prompt_empty")
     return Classification("unknown")
@@ -414,9 +417,9 @@ def _numbered_options(
 
 def _is_dialog_footer(text: str) -> bool:
     """A line of hints separated by `` · ``, one of them ``Esc to <word>``, such as ``Enter to confirm · Esc to
-    reject``. A sentence that mentions the key is no footer. Neither is the plan approval's ``ctrl+g to edit in …``
-    footer: when the plan dialog has lost its title, the screen must read ``unknown``, not a dialog with a stray
-    title."""
+    reject``, or ``enter to confirm · esc to reject`` from Claude Code 2.1.353. A sentence that mentions the key is no
+    footer. Neither is the plan approval's ``ctrl+g to edit in …`` footer: when the plan dialog has lost its title, the
+    screen must read ``unknown``, not a dialog with a stray title."""
     stripped = text.strip()
     if stripped.startswith(_PLAN_FOOTER):
         return False
@@ -470,7 +473,7 @@ def _classify_plan_approval(texts: list[str], cells: list[list[Cell]]) -> Classi
 def classify(captured: str, cursor: tuple[int, int] | None = None) -> Classification:
     """Classify a pane from its ``tmux capture-pane -p -e`` text and its cursor, ``(#{cursor_x}, #{cursor_y})``.
 
-    - ``prompt_empty``: the prompt box is at the bottom, idle, holds nothing or only a dimmed placeholder or suggestion
+    - ``prompt_empty``: the prompt box is at the bottom, idle, holds nothing or only a faint placeholder or suggestion
       on the line of the glyph, and the cursor is right after the glyph. Without the cursor it is ``unknown``.
     - ``prompt_has_input``: the same, with typed text in it.
     - ``busy``: the prompt box shows the spinner above it or the greyed glyph, whatever the box holds.

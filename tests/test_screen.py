@@ -9,7 +9,7 @@ from cc_session_tools.screen import Classification, Option, classify, parse, pla
 FIXTURES = Path(__file__).parent / "fixtures" / "screen"
 
 # Captured with `tmux capture-pane -p -e` from throwaway Claude Code 2.1.325 sessions, one per state, and from 2.1.339
-# ones, named with a `-2-1-339` suffix where a 2.1.325 capture of the same screen exists.
+# and 2.1.353 ones, named with a `-2-1-339` or `-2-1-353` suffix where a 2.1.325 capture of the same screen exists.
 EXPECTED = {
     "busy-spinner-tip": Classification("busy"),
     "busy-streaming": Classification("busy"),
@@ -18,6 +18,8 @@ EXPECTED = {
     "busy-typed": Classification("busy"),
     "busy-thinking-2-1-339": Classification("busy"),
     "busy-tool-2-1-339": Classification("busy"),
+    # Claude Code 2.1.353 draws the glyph in grey 240, and the first second's spinner line has no `(…)` yet.
+    "busy-thinking-2-1-353": Classification("busy"),
     # AskUserQuestion with one single-select question: a generic dialog, titled by the question's header.
     "ask-user-question": Classification("dialog", "Ask · Color"),
     # One multi-select question: checkboxes in the labels and a `Submit` row without a number.
@@ -31,20 +33,29 @@ EXPECTED = {
     "dialog-mcp": Classification("dialog", "New MCP server found in this project: ccst-dummy"),
     # Claude Code 2.1.339 offers `Esc to reject` here instead of `Esc to cancel`.
     "dialog-mcp-2-1-339": Classification("dialog", "New MCP server found in this project: dummy"),
+    # Claude Code 2.1.353 writes the footer in lower case: `enter to confirm · esc to reject`.
+    "dialog-mcp-2-1-353": Classification("dialog", "New MCP server found in this project: ccst-live-dummy"),
     "dialog-model-picker": Classification("dialog", "Select model"),
     "dialog-trust": Classification("dialog", "Accessing workspace:"),
     "dialog-trust-2-1-339": Classification("dialog", "Accessing workspace:"),
+    # Claude Code 2.1.353 retitled the trust dialog and writes its footer in lower case.
+    "dialog-trust-2-1-353": Classification("dialog", "Trust this folder?"),
     # A folder with a `.mcp.json`: the trust dialog gains a line about it.
     "dialog-trust-with-mcp": Classification("dialog", "Accessing workspace:"),
     "permission-bash": Classification("permission_prompt", "Bash command"),
     "permission-bash-2-1-339": Classification("permission_prompt", "Bash command"),
+    # The footer in lower case: `tab to amend · esc to cancel`.
+    "permission-bash-2-1-353": Classification("permission_prompt", "Bash command"),
     # A pane of 60 columns: the third choice wraps onto a second line.
     "permission-bash-60col": Classification("permission_prompt", "Bash command"),
     # The Write tool creating a file, in a pane wide enough for every choice on one line.
     "permission-edit": Classification("permission_prompt", "Create file"),
     # A pane of 100 columns: the second choice wraps onto a second line.
     "permission-edit-narrow": Classification("permission_prompt", "Create file"),
+    "permission-edit-2-1-353": Classification("permission_prompt", "Create file"),
     "plan-approval": Classification("plan_approval", "Ready to code?"),
+    # Claude Code 2.1.353 ends the footer with `· esc to cancel`, and names the plan file after the plan.
+    "plan-approval-2-1-353": Classification("plan_approval", "Ready to code?"),
     # A plan longer than the pane: the dialog clips the plan and keeps its title.
     "plan-approval-long-plan": Classification("plan_approval", "Ready to code?"),
     # A pane of 16 lines: the title line ends with the scroll arrow.
@@ -65,6 +76,8 @@ EXPECTED = {
     "prompt-empty-placeholder": Classification("prompt_empty"),
     "prompt-empty-placeholder-nostatusline": Classification("prompt_empty"),
     "prompt-empty-placeholder-2-1-339": Classification("prompt_empty"),
+    # Claude Code 2.1.353 draws the placeholder in grey 240 instead of dim.
+    "prompt-empty-placeholder-2-1-353": Classification("prompt_empty"),
     "prompt-empty-plan-mode": Classification("prompt_empty"),
     "prompt-empty-shell-running": Classification("prompt_empty"),
     "prompt-empty-shell-running-2-1-339": Classification("prompt_empty"),
@@ -74,6 +87,7 @@ EXPECTED = {
     "prompt-empty-vim-normal": Classification("prompt_empty"),
     "prompt-has-input": Classification("prompt_has_input"),
     "prompt-has-input-2-1-339": Classification("prompt_has_input"),
+    "prompt-has-input-2-1-353": Classification("prompt_has_input"),
     "prompt-has-input-image": Classification("prompt_has_input"),
     "prompt-has-input-paste": Classification("prompt_has_input"),
     "prompt-has-input-placeholder-lookalike": Classification("prompt_has_input"),
@@ -108,6 +122,9 @@ CURSORS = {
     "prompt-empty-plan-mode": (2, 46),
     "prompt-empty-shell-running-2-1-339": (2, 46),
     "prompt-has-input-2-1-339": (23, 46),
+    "busy-thinking-2-1-353": (2, 81),
+    "prompt-empty-placeholder-2-1-353": (2, 81),
+    "prompt-has-input-2-1-353": (12, 81),
 }
 EMPTY = [name for name, c in EXPECTED.items() if c.state == "prompt_empty"]
 
@@ -221,8 +238,14 @@ OPTIONS: dict[str, list[tuple[str | None, str, bool]]] = {
     ],
     "dialog-trust": TRUST_OPTIONS,
     "dialog-trust-2-1-339": TRUST_OPTIONS,
+    "dialog-trust-2-1-353": TRUST_OPTIONS,
     "dialog-trust-with-mcp": TRUST_OPTIONS,
     "dialog-mcp": [
+        (None, "Use this MCP server", False),
+        (None, "Use this and all future MCP servers in this project", False),
+        (None, "Continue without using this MCP server", True),
+    ],
+    "dialog-mcp-2-1-353": [
         (None, "Use this MCP server", False),
         (None, "Use this and all future MCP servers in this project", False),
         (None, "Continue without using this MCP server", True),
@@ -242,10 +265,13 @@ OPTIONS: dict[str, list[tuple[str | None, str, bool]]] = {
     ],
     "permission-bash": BASH_OPTIONS,
     "permission-bash-2-1-339": BASH_OPTIONS,
+    "permission-bash-2-1-353": BASH_OPTIONS,
     "permission-bash-60col": BASH_OPTIONS,
     "permission-edit": EDIT_OPTIONS,
     "permission-edit-narrow": EDIT_OPTIONS,
+    "permission-edit-2-1-353": EDIT_OPTIONS,
     "plan-approval": PLAN_OPTIONS,
+    "plan-approval-2-1-353": PLAN_OPTIONS,
     "plan-approval-long-plan": PLAN_OPTIONS,
     "plan-approval-scroll-arrow": PLAN_OPTIONS,
     "plan-approval-esc-footer": PLAN_OPTIONS,
@@ -340,6 +366,25 @@ def test_a_dialog_that_shows_the_plan_footer_text_without_the_plan_title_is_no_p
         " Esc to cancel\n"
     )
     assert classify(screen) == Classification("permission_prompt", "Bash command")
+
+
+@pytest.mark.parametrize(
+    ("footer", "state"),
+    [
+        ("Esc to cancel", "dialog"),
+        ("esc to cancel", "dialog"),
+        ("enter to confirm · esc to reject", "dialog"),
+        ("esc to interrupt", "unknown"),
+        ("enter to confirm · esc to interrupt", "unknown"),
+    ],
+)
+def test_the_esc_hint_of_a_dialog_footer_is_read_in_either_case_but_never_as_the_busy_hint(
+    footer: str, state: str
+) -> None:
+    """Claude Code 2.1.353 writes the footer hints in lower case, the same case as the ``esc to interrupt`` of a busy
+    session, which closes no dialog."""
+    screen = f"{'─' * 40}\n Pick one\n ❯ Yes\n   No\n\n {footer}\n"
+    assert classify(screen).state == state
 
 
 def test_a_selection_below_a_description_keeps_the_choices_above_it() -> None:

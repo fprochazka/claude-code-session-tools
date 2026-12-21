@@ -1,11 +1,12 @@
 """The plan file of a session in plan mode, found through its transcript.
 
 In plan mode the model writes its plan into a file, and ``ExitPlanMode`` shows that file in the plan approval dialog.
-The file's path is random and depends on the ``plansDirectory`` setting, so it cannot be guessed. Claude Code records
-it in the transcript: an ``attachment`` record of type ``plan_mode`` carries ``planFilePath`` when the session enters
-plan mode, before the file exists, and one of type ``plan_mode_exit`` carries it again after an approval. The model
-revises a rejected plan in the same file. The ``ExitPlanMode`` tool call holds the path too, but Claude Code writes it
-only after the dialog is answered, so it cannot tell where the plan of an open dialog is.
+The file's name is made from the plan's text and the session id (three random words before Claude Code 2.1.353), and its
+dir depends on the ``plansDirectory`` setting, so it cannot be guessed. Claude Code records it in the transcript: an
+``attachment`` record of type ``plan_mode`` carries ``planFilePath`` when the session enters plan mode, before the file
+exists, and one of type ``plan_mode_exit`` carries it again after an approval. The model revises a rejected plan in the
+same file. The ``ExitPlanMode`` tool call holds the path too, but Claude Code writes it only after the dialog is
+answered, so it cannot tell where the plan of an open dialog is.
 """
 
 from __future__ import annotations

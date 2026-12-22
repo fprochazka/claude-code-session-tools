@@ -74,7 +74,7 @@ DIALOG_TOOLS = frozenset({"AskUserQuestion", "ExitPlanMode"})
 HANDBACK_TOOL = "SubagentHandback"
 """The tool a subagent reports with. It is bookkeeping, not work, so it is left out of tool time."""
 USER_DECISIONS = frozenset({"user_temporary", "user_permanent", "user_reject"})
-"""``permissionDecision.source`` values of a prompt the user answered."""
+"""The :attr:`TimedCall.permission_source` values of a prompt the user answered."""
 
 TRIGGERS = ("human", "peer", "handback", "task-notification", "cron", "sdk", "system", "other")
 """What opens a turn. ``handback`` is a peer message from one of the session's own subagents; ``other`` is model
@@ -176,8 +176,13 @@ class TimedCall:
     request_ref: str | None
     permission: ToolPermissionDecision | None
     denial: str | None
+    """``toolDenialKind``. ``user-rejected`` also marks a call the user interrupted, so it does not say that a prompt
+    was shown; :attr:`denied_by_person` does."""
     is_error: bool
     result_meta: Any
+    denied_by_person: bool = False
+    """The user declined the call's prompt or dialog, and Claude Code wrote that down in place of a ``permission``: a
+    decline without feedback in the main agent, since 2.1.353. Before that it reads like an interrupted queued call."""
     batched: bool = False
     """The result was held back until an Agent call of the same response returned; :attr:`wall` is 0."""
     background_hint: bool | None = None
@@ -257,10 +262,23 @@ class TimedCall:
         return self.input.get("run_in_background") is True
 
     @property
+    def permission_source(self) -> str | None:
+        """Who decided the call's permission; a prompt the user declined is ``user_reject`` in either of its forms."""
+        if self.permission is not None:
+            return self.permission.source
+        return "user_reject" if self.denied_by_person else None
+
+    @property
+    def permission_decision(self) -> str | None:
+        """``accept`` or ``reject``."""
+        if self.permission is not None:
+            return self.permission.decision
+        return "reject" if self.denied_by_person else None
+
+    @property
     def user_wait(self) -> bool:
         """The user answered a permission prompt for the call, or the call is a dialog such as AskUserQuestion."""
-        source = self.permission.source if self.permission is not None else None
-        return source in USER_DECISIONS or self.name in DIALOG_TOOLS
+        return self.permission_source in USER_DECISIONS or self.name in DIALOG_TOOLS
 
 
 @dataclass(frozen=True)
@@ -619,7 +637,7 @@ def analyze(transcript: SessionTranscript) -> SessionTime:
         subagents=subagents,
         compactions=compaction_events,
         totals=totals,
-        has_permission_decisions=any(c.permission is not None for c in main.calls),
+        has_permission_decisions=any(c.permission_source is not None for c in main.calls),
     )
 
 
@@ -855,6 +873,7 @@ def _timed_calls(calls: Iterable[ToolCall], lane_id: str, message_of: Mapping[st
             denial=call.denial,
             is_error=call.result.is_error if call.result is not None else False,
             result_meta=call.result_meta,
+            denied_by_person=call.denial_by_person is True,
         )
         for call in calls
         if call.timestamp is not None

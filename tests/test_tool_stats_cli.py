@@ -81,6 +81,24 @@ def test_the_json_has_every_section(tmp_path: Path, isolated_home: Path) -> None
     assert (p["user_answered"], p["user_wait"], p["denials"]) == (2, 25.0, {"user-rejected": 1})
 
 
+def test_a_prompt_declined_without_feedback_is_a_rejection_the_user_was_asked_for(
+    tmp_path: Path, isolated_home: Path
+) -> None:
+    tx = Transcript()
+    tx.prompt(0)
+    bash(tx, 1, "uv run pytest", 30, permission=permission("config"))
+    bash(tx, 50, "rm -rf build", 88, denial="user-rejected", by_person=True)
+    bash(tx, 200, "sleep 40", 20, denial="user-rejected")  # interrupted while it ran
+    data = json.loads(invoke(tx, tmp_path, "--json").stdout)
+    p = data["permissions"]
+    assert p["decisions"] == {"config": 1, "user_reject": 1, "none": 1}
+    assert (p["user_answered"], p["user_wait"], p["denials"]) == (1, 88.0, {"user-rejected": 2})
+    assert p["user_waits_by_tool"] == {"Bash": {"n": 1, "wall": 88.0}}
+    assert [(w["tool"], w["wall"], w["decision"]) for w in p["user_waits"]] == [("Bash", 88.0, "user_reject")]
+    assert (data["totals"]["user_wait_calls"], data["totals"]["user_wait_wall"]) == (1, 88.0)
+    assert data["totals"]["tool_wall"] == 50 and all(s["command"] != "rm -rf build" for s in data["slowest"])
+
+
 def test_the_session_paths_are_redacted(tmp_path: Path, isolated_home: Path) -> None:
     tx = Transcript()
     tx.prompt(0)

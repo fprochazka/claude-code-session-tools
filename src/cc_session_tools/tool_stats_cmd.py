@@ -224,7 +224,7 @@ def _summary(walls: Sequence[float]) -> dict[str, Any]:
 def _decision_key(c: TimedCall, recorded: bool) -> str | None:
     p = c.permission
     if p is None:
-        return "none" if recorded else None
+        return c.permission_source or ("none" if recorded else None)
     key = p.source or "?"
     if p.decision == "reject" and p.source != "user_reject":
         key += " reject" if p.reason_type in (None, p.source) else f" reject ({p.reason_type})"
@@ -464,7 +464,7 @@ class ToolStats:
                 "lane": c.call.lane,
                 "start": c.call.start.isoformat(),
                 "wall": c.call.wall,
-                "decision": (c.call.permission.source if c.call.permission else None) or c.call.denial,
+                "decision": c.call.permission_source or c.call.denial,
             }
             for c in user_waits
         ]

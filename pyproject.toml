@@ -22,7 +22,7 @@ classifiers = [
 ]
 dependencies = [
     "bash-classify>=0.15.0,<0.16",
-    "cc-blackbox>=0.16.1,<0.17",
+    "cc-blackbox>=0.17.0,<0.18",
     "rich>=14.0.0",
     "typer>=0.15.0",
 ]

@@ -5,7 +5,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from transcripts import START, Transcript, permission, usage
+from cc_blackbox import read_session_transcript
+from transcripts import DENIALS, START, Transcript, permission, usage
 
 from cc_session_tools.session_activity import scan
 from cc_session_tools.session_time import (
@@ -328,6 +329,39 @@ def test_dialogs_are_user_waits_and_old_transcripts_recognise_them_by_name(tmp_p
     st = run(tx, tmp_path)
     assert st.totals.user_waits == 600
     assert not st.has_permission_decisions
+
+
+@pytest.mark.parametrize(
+    ("name", "waits", "waited", "tools"),
+    [
+        # Two calls of one response: the user declined the first with Esc, and Claude Code skipped the second.
+        ("declined-then-cancelled", [True, False], 1.518, 0),
+        # The declined call was queued behind one that ran for 41 s, which is no part of the wait.
+        ("declined-after-a-run", [False, True], 1.378, 41.019),
+        # Esc while the first call ran and the second was queued: `user-rejected` on both, and no prompt was shown.
+        ("interrupted-running-and-queued", [False, False], 0, 2.918),
+    ],
+)
+def test_a_declined_prompt_is_a_user_wait_and_an_interrupted_or_skipped_call_is_not(
+    name: str, waits: list[bool], waited: float, tools: float
+) -> None:
+    st = analyze(read_session_transcript(DENIALS / f"{name}.jsonl"))
+    assert [c.user_wait for c in st.main.calls] == waits
+    assert [c.permission_source == "user_reject" for c in st.main.calls] == waits
+    assert st.totals.user_waits == pytest.approx(waited)
+    assert st.totals.tools == pytest.approx(tools)
+    assert st.has_permission_decisions == any(waits)
+
+
+def test_a_decline_from_before_claude_code_2_1_353_is_no_user_wait(tmp_path: Path) -> None:
+    """Its record is the same as that of a queued call the user interrupted."""
+    tx = Transcript()
+    tx.prompt(0)
+    declined = tx.request(1).bash(2, "rm -rf build")
+    tx.result(62, declined, denial="user-rejected")
+    st = run(tx, tmp_path)
+    assert not call(st, declined).user_wait
+    assert (st.totals.user_waits, st.totals.tools) == (0, 60)
 
 
 # 7. Subagents: bursts, rounds, nesting, SubagentHandback.

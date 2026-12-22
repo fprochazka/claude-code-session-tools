@@ -477,6 +477,26 @@ def test_the_markdown_details(tmp_path: Path, isolated_home: Path) -> None:
     assert " in 2 turns:" in text
 
 
+def test_a_prompt_declined_without_feedback_shows_as_a_wait(tmp_path: Path, isolated_home: Path) -> None:
+    tx = Transcript()
+    tx.prompt(0, "Delete the old files.")
+    r = tx.request(1)
+    rm, ls = r.bash(2, "rm -rf build"), r.bash(3, "ls")
+    tx.result(90, rm, denial="user-rejected", by_person=True)
+    tx.result(90, ls, denial="cancelled")
+    path = tx.write(tmp_path / "projects")
+    out = runner.invoke(app, ["timeline", str(path)]).stdout
+    assert "    ⏸ 09:00 user 1m28s on Bash `rm -rf build` → user_reject\n" in out
+    assert "waiting on the user 1m28s · " in out  # not "(dialogs only …)"
+    data = json.loads(runner.invoke(app, ["timeline", str(path), "--json"]).stdout)
+    assert data["totals"]["user_waits"] == 88 and data["has_permission_decisions"]
+    keys = ("permission_source", "permission_decision", "denial", "user_wait")
+    assert [tuple(c[k] for k in keys) for c in data["calls"]] == [
+        ("user_reject", "reject", "user-rejected", True),
+        (None, None, "cancelled", False),
+    ]
+
+
 def test_a_single_turn_is_one_turn(tmp_path: Path, isolated_home: Path) -> None:
     tx = Transcript()
     tx.prompt(0)

@@ -487,7 +487,7 @@ def _render_items(
                 + (f": {mix}" if mix else "")
             )
             for c in waits:
-                decided = (c.permission.source if c.permission is not None else None) or c.denial or "answered"
+                decided = c.permission_source or c.denial or "answered"
                 out.append(f"    ⏸ {_hm(c.start)} user {span(c.wall)} on {_call_label(c)} → {decided}")
             for c in suspects:
                 out.append(f"    ⌛ {_hm(c.start)} {_call_label(c)} {span(c.wall)}, suspected wait")
@@ -744,8 +744,8 @@ def _call_json(call: TimedCall, turn_of: dict[str, int], classify: Classify) -> 
         "end": _iso(call.end),
         "wall": call.wall,
         "request_ref": call.request_ref,
-        "permission_source": call.permission.source if call.permission is not None else None,
-        "permission_decision": call.permission.decision if call.permission is not None else None,
+        "permission_source": call.permission_source,
+        "permission_decision": call.permission_decision,
         "denial": call.denial,
         "is_error": call.is_error,
         "batched": call.batched,

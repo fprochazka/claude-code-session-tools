@@ -46,6 +46,11 @@ def usage(*, fresh: int = 3, output: int = 50, cache_read: int = 20_000, cache_c
     }
 
 
+DENIALS = Path(__file__).parent / "fixtures" / "denials"
+"""Transcripts of throwaway Claude Code 2.1.355 sessions, reduced to the prompt, the calls and their results, with
+invented ids, paths and prompts. The commands, the results and the times between the records are as captured."""
+
+
 def permission(
     source: str,
     *,
@@ -412,8 +417,12 @@ class Transcript:
         tool_use_result: Any = None,
         is_error: bool = False,
         denial: str | None = None,
+        by_person: bool = False,
     ) -> dict[str, Any]:
-        """The result record of ``call_id``. ``permission`` is a :func:`permission`; leave it out for old versions."""
+        """The result record of ``call_id``. ``permission`` is a :func:`permission`; leave it out for old versions.
+
+        ``by_person`` marks a prompt or dialog the user declined, as Claude Code does since 2.1.353 in place of a
+        ``permission``."""
         block: dict[str, Any] = {"type": "tool_result", "tool_use_id": call_id, "content": content}
         if is_error:
             block["is_error"] = True
@@ -426,6 +435,8 @@ class Transcript:
             fields["permissionDecision"] = permission
         if denial is not None:
             fields["toolDenialKind"] = denial
+        if by_person:
+            fields["toolDenialByPerson"] = True
         return self.envelope("user", t, **fields)
 
     def agent_returned(self, t: float, sub: Subagent, report: str = "Done; all checks pass.") -> dict[str, Any]:

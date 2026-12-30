@@ -95,14 +95,14 @@ wheels = [
 
 [[package]]
 name = "cc-blackbox"
-version = "0.17.0"
+version = "0.18.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/87/db/20152164bbfc23b8148be93884ca44d2f2c26dd4f5f1550503ba4034db1e/cc_blackbox-0.17.0.tar.gz", hash = "sha256:116bad720040a4fc55cfdd3c1c188563f626b2b73fc680a94258522fa9ca5468", size = 210261, upload-time = "2026-12-22T12:25:36.851Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/eb/46/7f4e07b354a315d0b00acfaf63c31bb89ced986935042c344d326afd6600/cc_blackbox-0.18.0.tar.gz", hash = "sha256:5e22f1b47664bf106dc315f59209664418c205ed34d16a73649c158aa69f6a92", size = 225218, upload-time = "2026-12-30T18:24:24.401Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d2/03/6da9765b6a6904b8bac07ea55c2a019da4321364ab9f9583d7efd5d76992/cc_blackbox-0.17.0-py3-none-any.whl", hash = "sha256:a9a16cb88c8ff7c88731ee3e180616d327f3867022e012f50f730554533dc4f2", size = 130533, upload-time = "2026-12-22T12:25:35.508Z" },
+    { url = "https://files.pythonhosted.org/packages/53/f1/a771091c198e7191a7ba449cde0048a9aab0fdb264d3a906b5310787fc47/cc_blackbox-0.18.0-py3-none-any.whl", hash = "sha256:dc0a5d86b831bee8d31dc7422bd2b38dcbbcd835e7a450432ae39b5aee3f50d4", size = 140733, upload-time = "2026-12-30T18:24:22.829Z" },
 ]
 
 [[package]]
@@ -126,7 +126,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "bash-classify", specifier = ">=0.15.0,<0.16" },
-    { name = "cc-blackbox", specifier = ">=0.17.0,<0.18" },
+    { name = "cc-blackbox", specifier = ">=0.18.0,<0.19" },
     { name = "rich", specifier = ">=14.0.0" },
     { name = "typer", specifier = ">=0.15.0" },
 ]

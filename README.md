@@ -1,8 +1,8 @@
 # claude-code-session-tools
 
-Commands and skills for finding, distilling and timing past Claude Code sessions, and for listing the running ones, with the `cc-session-tools` CLI.
+Commands and skills for finding, distilling and timing past Claude Code sessions, and for listing the running ones and their temp folders, with the `cc-session-tools` CLI.
 
-The CLI has eight subcommands. `search` lists and greps the sessions that belong to the directory you run it in, optionally with how long each was active. `distill` condenses one session transcript into markdown. `timeline` shows where a session's time went: its turns, subagents, idle gaps, waits on the user and compactions. `tool-stats` shows where its tool time went, with Bash commands grouped by purpose, for one session or many. `list-active` lists the sessions that run on the machine now, in every profile, with their live tmux pane. `inspect` shows every field of one session, running or ended. `watch` reports changes to the running sessions as JSON events, for an agent that waits for other sessions. `limits` shows the rate limits of every profile's account.
+The CLI has nine subcommands. `search` lists and greps the sessions that belong to the directory you run it in, optionally with how long each was active. `distill` condenses one session transcript into markdown. `timeline` shows where a session's time went: its turns, subagents, idle gaps, waits on the user and compactions. `tool-stats` shows where its tool time went, with Bash commands grouped by purpose, for one session or many. `list-active` lists the sessions that run on the machine now, in every profile, with their live tmux pane. `inspect` shows every field of one session, running or ended. `watch` reports changes to the running sessions as JSON events, for an agent that waits for other sessions. `limits` shows the rate limits of every profile's account. `scratch-folders` says which session each of Claude Code's per-session temp folders belongs to, for cleanup scripts.
 
 ## Why
 
@@ -52,7 +52,7 @@ This repository is also a [Claude Code](https://docs.anthropic.com/en/docs/claud
 - `/session-tools:distill <session-id | latest>` — condense one session into a recap at `./.claude/plans/session-distill-<slug>.md`.
 - The `session-tools` skill, which teaches Claude `search` and `distill` and how they scope their results, and `timeline` and `tool-stats`: finding where a session's time went, in which order to run them, how to read their headers, and what the transcripts can't tell.
 - The `session-watch` skill, which teaches Claude `watch`: waiting for other sessions to finish a turn, wait for their user or end, with the events arriving as messages, and never watching its own session.
-- The `active-sessions` skill, which teaches Claude `list-active`, `inspect` and `limits`: finding another session, running or ended, its profile, tmux pane, messaging address and resume command, and how much of each profile's rate limits is left, through `--json` and `jq`.
+- The `active-sessions` skill, which teaches Claude `list-active`, `inspect`, `limits` and `scratch-folders`: finding another session, running or ended, its profile, tmux pane, messaging address and resume command, how much of each profile's rate limits is left, and which session a temp folder belongs to, through `--json` and `jq`.
 
 Install the CLI first, then add the marketplace and the plugin:
 
@@ -483,6 +483,53 @@ The table has a row per profile and the columns **Profile**, **5h** and **7d** (
 
 Exit codes: `0`, also when no profile has data. `1` when a `--profile` glob matches no profile.
 
+### scratch-folders
+
+```bash
+cc-session-tools scratch-folders                             # every per-session temp folder and its session
+cc-session-tools scratch-folders --json | jq …               # the same, for scripts
+cc-session-tools scratch-folders --tmp-dir /mnt/tmp          # only the folders in this temp dir
+cc-session-tools scratch-folders --write-markers --dry-run   # which .session-id.txt files it would write
+cc-session-tools scratch-folders --write-markers             # write them
+```
+
+Claude Code keeps a session's scratchpad and the output of its background tasks in a per-session temp folder, in one of [two layouts](#list-active) or in both at once. The name of a folder under `s/` does not tell whose it is. This command lists the folders of both layouts with the session each belongs to, running or not. It looks in the temp dirs that the running sessions, the profiles' settings and the caller's environment use, and in `/tmp`. `--tmp-dir` replaces all of those; it names the dir that holds `claude-<uid>/`, and is repeatable. Without `--write-markers` the command writes nothing.
+
+**`--json`** prints an array with one object per folder, sorted by temp dir and name. The keys are a stable contract, and what is not known is `null`:
+
+- `path`: the folder, which is the parent of `scratchpad/`.
+- `session_id`: the session it belongs to. `null` when no session fits, or when the marker file contradicts the rest.
+- `session_id_source`: `path` when the folder's path holds the id, `hash` when the folder's number is the hash of a session with a transcript or a running session, `file` when only the marker names the session and its hash fits.
+- `running`: `true` when a running session uses the folder, also another one that was given its scratchpad, as can happen with a fork. `false` when none does. `null` when that is not known: the session is unknown, no profile has its main transcript, or its registry record may come from another system, such as a container, or does not say which one it comes from.
+- `session_last_touched_at`: when the **session** was last touched, not the folder: the later of the newest entry in its transcripts, subagents included, and their newest modification time, in every profile. A session without a known transcript has `null`. Files in the folder can be newer.
+- `marker`: the state of `.session-id.txt` in the folder: `present`, `missing`, or `contradicts` when it does not hold the id of a session the folder can belong to. With `--write-markers` also `written`, and with `--dry-run` `would_write`.
+
+**`--write-markers`** writes the session id into `.session-id.txt` in every folder of an ended session whose id is known and that has no such file, so that you can find the session of a folder after its transcript is gone. It writes only where `running` is `false`: folders of running sessions, and of those not known to have ended, are left alone and stay `missing`. It never changes an existing file and creates no dir. The table then lists only the written and the contradicting markers. `--dry-run` shows the same and writes nothing.
+
+**In a script that deletes files:**
+
+- Check the exit code before you read the output. `0` is a complete answer, `[]` included. `1` means that something the answer needs could not be read or parsed, such as a half-written session record or, without `--tmp-dir`, a half-written `settings.json` of a profile, that profiles seem to be missing, or that a marker could not be written: the reason is on stderr, and stdout is empty. A shorter list could hide a running session, so there is no partial one. `2` is a usage error, such as `--dry-run` without `--write-markers`.
+- Test `.running == false`. In jq, `null` counts as false, so `.running | not` and `.running // false` treat a folder in doubt as unused. Skip a `null` `session_last_touched_at` too: jq sorts `null` before every string, so it passes any "older than" test.
+- Ask again right before you delete, because a session can be resumed at any moment, and check for recent changes in the folder itself.
+- Under cron, call the tool by its full path, such as `~/.local/bin/cc-session-tools`: that dir is not on cron's `PATH`. The command starts no other program and needs no variable but `HOME`.
+- Allow it some time. It reads the transcript dirs of every profile: about 1.3 seconds for 1900 folders, and about 7 seconds when nothing is in the file cache, as in a nightly run.
+
+```bash
+#!/bin/bash
+# Prints the folders of sessions that ended and were last touched more than 30 days ago.
+set -euo pipefail
+folders=$("$HOME/.local/bin/cc-session-tools" scratch-folders --json)
+jq -r --arg before "$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%S)" \
+  '.[] | select(.running == false and .session_last_touched_at != null and .session_last_touched_at < $before) | .path' <<<"$folders"
+```
+
+Known limits:
+
+- After `/clear` the process goes on under a new session id. The old id counts as not running, while background tasks it started may still write into its folder.
+- A profile that is known only through `CLAUDE_CONFIG_DIR` in your shell is not seen from cron, so its running sessions are not seen either. Set the variable for the job.
+- A running session that has written no transcript yet protects only its own folder, not one it was given from another session.
+- The layouts, and so the way from a folder to its session, are observed behavior, not documented by Claude Code. A later version can change them.
+
 ## Requirements
 
 - Python 3.12+
@@ -510,6 +557,7 @@ src/cc_session_tools/
 ├── watcher.py         # the polling loop: registry records in, session events out
 ├── watch_events.py    # event kinds and groups, the --events filter, durations
 ├── limits_cmd.py      # the `limits` command
+├── scratch_folders_cmd.py # the `scratch-folders` command: the per-session temp folders and their sessions, the markers
 ├── active.py          # running sessions with the live tmux pane and git location, the JSON shape
 ├── console.py         # the console every table prints on
 ├── gitrepo.py         # git worktree resolution and the branch of a dir

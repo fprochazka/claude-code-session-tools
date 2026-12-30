@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import sys
+import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 import pytest
-from cc_blackbox import ActiveSession, project_slug
+from cc_blackbox import ActiveSession, list_active_sessions, project_slug
 from conftest import (
     FAKE_TMUX_SOCKET,
     Machine,
@@ -30,6 +33,7 @@ from cc_session_tools.active import (
     resolve_tmux_session,
 )
 from cc_session_tools.cli import app
+from cc_session_tools.watch_cmd import Changelog
 from cc_session_tools.watch_events import (
     ContextMark,
     FilterError,
@@ -1103,6 +1107,7 @@ def test_command_with_sessions_watches_a_fixed_set(machine: Machine) -> None:
 
 def test_command_leaves_out_its_own_session(machine: Machine, monkeypatch: pytest.MonkeyPatch) -> None:
     own = machine.session("work", "me")
+    scratchpad = machine.scratchpad("me", numbered=True)
     machine.session("work", "other")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(machine.config_dir("work")))
     monkeypatch.setenv("CLAUDE_PID", str(own))
@@ -1112,8 +1117,8 @@ def test_command_leaves_out_its_own_session(machine: Machine, monkeypatch: pytes
     assert f"own session: me (pid {own}) is left out" in result.stderr
     started = json.loads(result.stdout.splitlines()[0])
     assert started["data"]["sessions"] == [{"session": "work/other", "status": "idle"}]
-    # Under a session the changelog goes to its scratchpad.
-    assert "/scratchpad/cc-session-tools/watch-" in result.stderr
+    # Under a session the changelog goes to the scratchpad it uses.
+    assert f"changelog: {scratchpad}/cc-session-tools/watch-" in result.stderr
 
     result = invoke("me", "--timeout=1s", "--events-stream=stdout")
     assert result.exit_code == 1
@@ -1122,6 +1127,67 @@ def test_command_leaves_out_its_own_session(machine: Machine, monkeypatch: pytes
     result = invoke("--include-self", "--timeout=1s", "--events-stream=stdout")
     assert result.exit_code == 0, result.output
     assert len(json.loads(result.stdout.splitlines()[0])["data"]["sessions"]) == 2
+
+
+def test_the_changelog_never_creates_a_scratchpad(machine: Machine, monkeypatch: pytest.MonkeyPatch) -> None:
+    own = machine.session("work", "me")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(machine.config_dir("work")))
+    monkeypatch.setenv("CLAUDE_PID", str(own))
+    temp = Path(tempfile.gettempdir())
+
+    result = invoke("--timeout=1s", "--events-stream=stdout")
+
+    assert result.exit_code == 0, result.output
+    [changelog] = (temp / f"cc-session-tools-{os.getuid()}").iterdir()
+    assert f"changelog: {changelog}" in result.stderr
+    assert changelog.read_text() == result.stdout
+    assert list(temp.rglob("scratchpad")) == []
+
+
+def renamed(seq: int) -> WatchEvent:
+    return WatchEvent("renamed", "2026-11-08T12:00:00+00:00", {}, seq)
+
+
+def changelog_of_session(machine: Machine) -> Changelog:
+    pid = machine.session("work", "me")
+    [session] = [s for s in list_active_sessions() if s.pid == pid]
+    return Changelog(Changelog.default_path(session))
+
+
+def logged(changelog: Changelog) -> list[int]:
+    return [json.loads(line)["seq"] for line in changelog.path.read_text().splitlines()]
+
+
+@pytest.mark.parametrize("numbered", [True, False])
+def test_the_changelog_moves_with_all_its_lines_when_the_scratchpad_is_deleted(
+    machine: Machine, capsys: pytest.CaptureFixture[str], numbered: bool
+) -> None:
+    scratchpad = machine.scratchpad("me", numbered=numbered)
+    changelog = changelog_of_session(machine)
+    changelog.append([renamed(1)])
+    changelog.append([renamed(2)])
+    first = changelog.path
+    assert first.parent == scratchpad / "cc-session-tools"
+
+    shutil.rmtree(scratchpad.parent)
+    changelog.append([renamed(3)])
+    changelog.append([renamed(4)])
+
+    assert not scratchpad.parent.exists()
+    assert changelog.path == Path(tempfile.gettempdir()) / f"cc-session-tools-{os.getuid()}" / first.name
+    assert logged(changelog) == [1, 2, 3, 4]
+    assert capsys.readouterr().err.count(f"changelog: {changelog.path} (moved") == 1
+
+
+def test_the_changelog_stays_when_only_its_own_dir_is_deleted(machine: Machine) -> None:
+    machine.scratchpad("me")
+    changelog = changelog_of_session(machine)
+    path = changelog.path
+    changelog.append([renamed(1)])
+    shutil.rmtree(path.parent)
+    changelog.append([renamed(2)])
+    assert changelog.path == path
+    assert logged(changelog) == [1, 2]
 
 
 def test_command_falls_back_to_stdout_when_the_session_takes_no_messages(

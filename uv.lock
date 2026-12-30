@@ -107,7 +107,7 @@ wheels = [
 
 [[package]]
 name = "claude-code-session-tools"
-version = "0.15.3"
+version = "0.16.0"
 source = { editable = "." }
 dependencies = [
     { name = "bash-classify" },

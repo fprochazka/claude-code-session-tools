@@ -246,6 +246,7 @@ LIVE_ONLY_KEYS = (
     "bridge_session_id",
     "scratchpad_dir",
     "scratchpad_dir_inferred",
+    "scratchpad_dirs",
     "record_path",
     "raw",
 )
@@ -292,6 +293,7 @@ INSPECT_KEYS = (
     "bridge_session_id",
     "scratchpad_dir",
     "scratchpad_dir_inferred",
+    "scratchpad_dirs",
     "transcript_path",
     "cost",
     "context_window",

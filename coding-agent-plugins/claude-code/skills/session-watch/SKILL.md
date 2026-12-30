@@ -128,7 +128,7 @@ Read it first in the background task's output. Each line starts with `cc-session
 - `selection:` the filters, the profiles a `--profile` glob matched, and how many sessions match now.
 - `own session:` which session is left out.
 - `stream:` confirms `claude-message`. A `stream fallback:` line means the events do not arrive as messages: tell the user why, and read the changelog or the task output until it is fixed. Do not restart with a forced stream.
-- `changelog:` the `events.jsonl` that keeps every reported event.
+- `changelog:` the `events.jsonl` that keeps every reported event. When the scratchpad it is in gets deleted, it moves to the temp dir with all its lines, and a later `changelog:` line in the task output names the new path.
 - `details:` `cc-session-tools inspect <session> --json`, the command for every field of a session an event names.
 - `events:`, `ignored:`, `thresholds:`, `ends:` show the filter and the options.
 

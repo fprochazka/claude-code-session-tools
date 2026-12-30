@@ -938,6 +938,7 @@ def to_json(view: SessionView) -> dict[str, Any]:
         "bridge_session_id": s.bridge_session_id,
         "scratchpad_dir": _path(s.scratchpad_dir),
         "scratchpad_dir_inferred": s.scratchpad_dir_inferred,
+        "scratchpad_dirs": [str(path) for path in s.scratchpad_dirs],
         "transcript_path": _path(s.transcript_path),
         "cost": from_transcript["cost"],
         # The running session's own value applies CLAUDE_CODE_DISABLE_1M_CONTEXT, which the transcript cannot see.

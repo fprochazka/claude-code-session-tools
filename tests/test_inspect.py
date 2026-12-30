@@ -70,6 +70,7 @@ LIST_ACTIVE_KEYS = [
     "bridge_session_id",
     "scratchpad_dir",
     "scratchpad_dir_inferred",
+    "scratchpad_dirs",
     "transcript_path",
     "cost",
     "context_window",
@@ -611,3 +612,22 @@ def test_the_plan_file_of_an_ended_session_and_a_missing_file(machine: Machine) 
 def test_a_session_that_never_planned_has_no_plan(machine: Machine) -> None:
     ended(machine, "work", "plain", names=["plain"])
     assert json_of("plain")["plan"] is None
+
+
+def test_the_text_shows_the_scratchpads_only_when_there_are_two(machine: Machine) -> None:
+    machine.session("work", "target")
+    numbered = machine.scratchpad("target", numbered=True)
+    text = invoke("target").stdout
+    assert "scratchpad_dirs" not in text
+    assert "True (not confirmed by the session's own record)" in text
+
+    per_project = machine.scratchpad("target")
+    text = "".join(invoke("target").stdout.split())
+    assert f"scratchpad_dirs{per_project}{numbered}" in text
+
+
+def test_an_ended_session_has_no_scratchpads(machine: Machine) -> None:
+    ended(machine, "work", "gone", names=["gone"])
+    data = json_of(sid("gone"))
+    assert data["scratchpad_dir"] is None and data["scratchpad_dirs"] is None
+    assert "scratchpad_dirs" not in invoke(sid("gone")).stdout

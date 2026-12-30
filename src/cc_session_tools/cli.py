@@ -17,6 +17,7 @@ from . import (
     inspect_cmd,
     limits_cmd,
     list_active_cmd,
+    scratch_folders_cmd,
     search_cmd,
     timeline_cmd,
     tool_stats_cmd,
@@ -60,6 +61,7 @@ app.command("list-active", context_settings={"allow_extra_args": True})(list_act
 app.command("inspect")(inspect_cmd.inspect)
 app.command("watch")(watch_cmd.watch)
 app.command("limits")(limits_cmd.limits)
+app.command("scratch-folders")(scratch_folders_cmd.scratch_folders)
 
 
 def main() -> None:

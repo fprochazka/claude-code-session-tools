@@ -528,6 +528,7 @@ JSON_KEYS = [
     "bridge_session_id",
     "scratchpad_dir",
     "scratchpad_dir_inferred",
+    "scratchpad_dirs",
     "transcript_path",
     "cost",
     "context_window",
@@ -560,6 +561,28 @@ def test_json_shape(machine: Machine, fake_bin: Path) -> None:
     assert data["bridge_session_id"] is None
     assert data["alive"] is True
     assert data["raw"]["pid"] == pid
+
+
+def test_json_names_the_scratchpad_in_use_and_every_other_one(machine: Machine) -> None:
+    machine.session("work", "target")
+    assert one("target")["scratchpad_dir_inferred"] is True
+    assert one("target")["scratchpad_dirs"] == []
+
+    # The first record of the transcript tells the launch dir, and so where to look.
+    cwd = str(machine.home / "elsewhere")
+    record = {"type": "user", "cwd": cwd, "timestamp": "2026-11-08T12:00:00.000Z", "message": {"content": "hi"}}
+    write_records(machine.project_dir("work") / f"{sid('target')}.jsonl", [record])
+    numbered = machine.scratchpad("target", numbered=True)
+    data = one("target")
+    assert data["scratchpad_dir"] == str(numbered)
+    assert data["scratchpad_dir_inferred"] is False
+    assert data["scratchpad_dirs"] == [str(numbered)]
+
+    per_project = machine.scratchpad("target")
+    data = one("target")
+    assert data["scratchpad_dir"] == str(per_project)
+    assert data["scratchpad_dir_inferred"] is True
+    assert data["scratchpad_dirs"] == [str(per_project), str(numbered)]
 
 
 def test_json_finds_the_transcript(machine: Machine, fake_bin: Path) -> None:

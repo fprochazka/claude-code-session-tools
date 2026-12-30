@@ -1,13 +1,13 @@
 ---
 name: active-sessions
-description: CLI for listing the Claude Code sessions that run on this machine right now, across every Claude Code profile — their profile, name, status, context fill, branch, live tmux pane and messaging address — and for inspecting one session, running or ended. Use when you need to find another running session, check which sessions are busy, find the tmux pane or profile a session runs in, get a session's messaging address before sending it a message, peek at what another session shows, check whether its prompt is empty or it shows a startup dialog or permission prompt before typing into its pane, or find out what became of a session that ended and how to resume it, or see how much of each profile's rate limits (5-hour and weekly) is used. Triggered by requests involving running sessions, other agents, "which sessions are busy", "where is session X", "what is the pane of", "is X still running", "which sessions worked in the last hour", "what did session X cost", "how full is the context of", "is it safe to type into", "rate limits", "usage limits", "which profile has quota left", or tmux panes of Claude sessions.
-trigger-keywords: running sessions, active sessions, live sessions, other sessions, tmux pane, session status, busy sessions, messaging address, ended session, resume session, recently active sessions, session cost, context window, context fill, pane screen, empty prompt, startup dialog, permission prompt, plan approval, plan file, rate limits, usage limits, quota, list-active, inspect, limits
-allowed-tools: Bash(cc-session-tools --help), Bash(cc-session-tools list-active:*), Bash(cc-session-tools inspect:*), Bash(cc-session-tools limits:*)
+description: CLI for listing the Claude Code sessions that run on this machine right now, across every Claude Code profile — their profile, name, status, context fill, branch, live tmux pane and messaging address — and for inspecting one session, running or ended. Use when you need to find another running session, check which sessions are busy, find the tmux pane or profile a session runs in, get a session's messaging address before sending it a message, peek at what another session shows, check whether its prompt is empty or it shows a startup dialog or permission prompt before typing into its pane, or find out what became of a session that ended and how to resume it, or see how much of each profile's rate limits (5-hour and weekly) is used, or which session a scratch folder belongs to. Triggered by requests involving running sessions, other agents, "which sessions are busy", "where is session X", "what is the pane of", "is X still running", "which sessions worked in the last hour", "what did session X cost", "how full is the context of", "is it safe to type into", "rate limits", "usage limits", "which profile has quota left", "whose scratchpad is this", or tmux panes of Claude sessions.
+trigger-keywords: running sessions, active sessions, live sessions, other sessions, tmux pane, session status, busy sessions, messaging address, ended session, resume session, recently active sessions, session cost, context window, context fill, pane screen, empty prompt, startup dialog, permission prompt, plan approval, plan file, rate limits, usage limits, quota, scratch folder, scratchpad, list-active, inspect, limits, scratch-folders
+allowed-tools: Bash(cc-session-tools --help), Bash(cc-session-tools list-active:*), Bash(cc-session-tools inspect:*), Bash(cc-session-tools limits:*), Bash(cc-session-tools scratch-folders), Bash(cc-session-tools scratch-folders --json)
 ---
 
-# cc-session-tools list-active, inspect and limits
+# cc-session-tools list-active, inspect, limits and scratch-folders
 
-`list-active` lists the running sessions; `inspect` shows one session, running or ended; `limits` shows the rate limits of every profile's account.
+`list-active` lists the running sessions; `inspect` shows one session, running or ended; `limits` shows the rate limits of every profile's account; `scratch-folders` says which session a per-session temp folder belongs to.
 
 ## list-active
 
@@ -95,7 +95,8 @@ Options:
 - `tmux_live`: `{session, window_index, window_id, pane_title}` from the running tmux server, or `null` when the pane is not `present`. A pane is `present` only when the session's process runs in it.
 - `tmux_recorded`: the record's own `<session>:@<window>.%<pane>`. Claude Code writes it once at startup, so its session part goes stale when a window moves to another tmux session. **Trust `tmux_live`, never the session part of `tmux_recorded`.**
 - `messaging_socket`, `messaging_address` (`uds:<socket path>`, the address for messaging the session), `can_receive_messages`, `peer_protocol`, `peer_features`.
-- `bridge_session_id`, `scratchpad_dir`, `scratchpad_dir_inferred`, `transcript_path` (`null` before the session writes one), `record_path`.
+- `scratchpad_dir`: the scratchpad the session uses. `scratchpad_dir_inferred`: `true` when the session's own record has not confirmed that path since the process started, and something about it had to be assumed. That is common and does not mean that the path is wrong or missing. `scratchpad_dirs`: every one that exists, the one in use first; empty when the session has none yet. Claude Code has two layouts, under the project slug and under `s/<number>/`, and a session can have both, so look in the others when a file is missing. **Never create a scratchpad of another session**: it can move that session away from its files at the next resume.
+- `bridge_session_id`, `transcript_path` (`null` before the session writes one), `record_path`.
 - `cost`: the totals Claude Code records when a process of the session exits, or `null`. **It is never the current cost of a running session.** For an ended session it is the session's total. For a running session that was resumed it is the total as of its last exit and leaves out the current run; a running session that never exited has `null`. Keys: `total_cost_usd`, `has_unknown_model_cost` (`true` when a model without a known price was used, so the total is too low), `started_at`, `duration_seconds` (wall-clock time the processes ran, idle time included), `api_duration_seconds`, `api_duration_without_retries_seconds`, `tool_duration_seconds`, `lines_added`, `lines_removed`, and `model_usage`: per model id, `input_tokens`, `output_tokens`, `thinking_tokens`, `cache_read_input_tokens`, `cache_creation_input_tokens`, `web_search_requests`, `cost_usd`.
 - `context_window`: how full the session's context is, the same numbers Claude Code gives its status line, or `null` when the session has no response yet, as right after a `/clear`. Keys: `used` (the input and cache tokens of the newest response of the main conversation; output tokens do not count), `size` (the window in tokens), `percent`, `compacted`, `model`, `size_source` and `measured_at` (the time of the response, or of the compaction). **After a compaction `used` is 0 and `compacted` is `true` until the session answers again**: the real fill is unknown until then, and the compaction summary alone is far below it. Subagents do not count; each has its own context. No transcript record holds the window size, so it comes from the model id; `size_source` says how: `model_tag` (a `[1m]` suffix), `model_table` (cc-blackbox's table of models), `used_exceeds_table` (the fill was above the table's size, so the window is the 1M one), `env_disable_1m` (`CLAUDE_CODE_DISABLE_1M_CONTEXT` caps it at 200k; only a running session's settings and environment show it), or `default` (an unknown model, which Claude Code assumes to be 200k; the table dims that size). A provider that refuses the 1M window does not show in the transcript, so `size` can be too large there. The table shows the column as `312k/1M 31%`, or `0k/1M compacted`.
 - `alive`: always `true`. The command leaves out records whose process has ended.
@@ -252,4 +253,47 @@ cc-session-tools limits --json | jq -r 'map(select(.windows.seven_day)) | sort_b
 
 # Profiles with five-hour headroom left, current windows only
 cc-session-tools limits --json | jq -r '.[] | select(.windows.five_hour and (.windows.five_hour.reset or .windows.five_hour.used_percentage < 80)) | .profile'
+```
+
+## scratch-folders
+
+```text
+Usage: cc-session-tools scratch-folders [OPTIONS]
+
+  List Claude Code's per-session temp folders, with the session each belongs
+  to and whether it runs.
+
+  A folder holds a session's scratchpad or the output of its background tasks.
+  Session last touched describes the session, not the folder. A ? in the
+  table, null in the JSON, means that it is not known. When something it needs
+  cannot be read, the command exits with 1 and prints no list, because a
+  running session could be missing from it.
+
+Options:
+  --json           Print every folder as a JSON array.
+  --write-markers  Write the session id into .session-id.txt in every folder
+                   of an ended session whose id is known and that has no such
+                   file. Folders of running sessions, and of those not known
+                   to have ended, are left alone. An existing file is never
+                   changed. The table then shows only the written and the
+                   contradicting markers.
+  --dry-run        With --write-markers: show what would be written, and write
+                   nothing.
+  --tmp-dir DIR    Look only in this temp dir, the one that holds
+                   claude-<uid>/, instead of those that Claude Code uses here.
+                   Repeatable.
+  --help           Show this message and exit.
+```
+
+Use it to find whose folder a path such as `/tmp/claude-<uid>/s/<number>/` is, never to guess from the number. Keys: `path`, `session_id`, `session_id_source` (`path`, `hash`, `file`), `running`, `session_last_touched_at` and `marker` (`present`, `missing`, `contradicts`).
+
+- **`null` means not known.** Test `.running == false`; in jq `null` counts as false too, so `not` and `//` get it wrong.
+- **`session_last_touched_at` describes the session**, not the files in the folder.
+- Exit code `0` is a complete answer, also an empty one. `1` means that something could not be read: the reason is on stderr, and stdout is empty.
+- After `/clear` the old session id counts as not running, while its background tasks may still write into its folder. A session can also be resumed at any moment. So ask again right before anything is deleted, and delete only what the user asked for.
+- `--write-markers` writes the session id into `.session-id.txt` in each folder with `running == false` that has no such file. Run it only when the user asks for it, and with `--dry-run` first.
+
+```bash
+# The session of one folder
+cc-session-tools scratch-folders --json | jq -r --arg dir /tmp/claude-1000/s/125811066170 '.[] | select(.path == $dir) | .session_id'
 ```

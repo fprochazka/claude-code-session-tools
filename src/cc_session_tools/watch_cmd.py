@@ -14,12 +14,14 @@ from __future__ import annotations
 import enum
 import json
 import os
+import shutil
 import sys
 import tempfile
 import time
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from pathlib import Path
-from typing import Any, NoReturn, cast
+from typing import Any, BinaryIO, NoReturn, cast
 
 import typer
 from cc_blackbox import (
@@ -107,29 +109,56 @@ def _context_marks(values: Sequence[str] | None) -> tuple[ContextMark, ...]:
 
 
 class Changelog:
-    """``events.jsonl``: every reported event, one JSON line each, also when nobody reads the stream."""
+    """``events.jsonl``: every reported event, one JSON line each, also when nobody reads the stream.
+
+    It never creates a scratchpad, only its own dir in one: a scratchpad that a tool creates can move the session there
+    at its next resume, away from its files. When the scratchpad is deleted, the log moves to the temp dir. The file
+    stays open, because the lines written so far can still be read from it after it was deleted.
+    """
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self._file: BinaryIO | None = None
 
     @staticmethod
     def default_path(session: ActiveSession | None) -> Path:
         """Under the scratchpad of the session the watch runs under, else under the temp dir."""
+        base = None
+        if session is not None:
+            with suppress(OSError):
+                base = session.tool_dir("cc-session-tools")
         stamp = time.strftime("%Y%m%dT%H%M%S")
-        if session is not None and session.scratchpad_dir is not None:
-            base = session.scratchpad_dir / "cc-session-tools"
-        else:
-            base = Path(tempfile.gettempdir()) / f"cc-session-tools-{os.getuid()}"
-        return base / f"watch-{stamp}-{os.getpid()}.events.jsonl"
+        return (base or Changelog._temp_dir()) / f"watch-{stamp}-{os.getpid()}.events.jsonl"
+
+    @staticmethod
+    def _temp_dir() -> Path:
+        return Path(tempfile.gettempdir()) / f"cc-session-tools-{os.getuid()}"
 
     def append(self, events: Sequence[WatchEvent]) -> None:
         lines = [json.dumps(e.to_json(), ensure_ascii=False, separators=(",", ":")) + "\n" for e in events]
+        data = "".join(lines).encode()
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.path, "a", encoding="utf-8") as fh:
-                fh.writelines(lines)
+            try:
+                self._write(data)
+            except FileNotFoundError:
+                gone, self.path = self.path, self._temp_dir() / self.path.name
+                self._write(data)
+                status_line(f"changelog: {self.path} (moved, {gone.parent.parent} is gone)")
         except OSError as exc:
             status_line(f"cannot write the changelog {self.path}: {exc}")
+
+    def _write(self, data: bytes) -> None:
+        if self._file is None or os.fstat(self._file.fileno()).st_nlink == 0:
+            # Without parents=True, so a deleted scratchpad raises FileNotFoundError here.
+            self.path.parent.mkdir(mode=0o700, exist_ok=True)
+            file = open(self.path, "a+b")  # noqa: SIM115
+            if self._file is not None:
+                self._file.seek(0)
+                shutil.copyfileobj(self._file, file)
+                self._file.close()
+            self._file = file
+        self._file.write(data)
+        self._file.flush()
 
 
 def _message_payload(event: WatchEvent) -> Mapping[str, Any]:

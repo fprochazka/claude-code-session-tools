@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 from cc_blackbox import project_slug
+from cc_blackbox.paths import claude_tmp_root, session_folder_number
 
 # Variables that point cc-blackbox at the real Claude Code setup, or at the session the tests run under. Tests often run
 # inside a Claude Code session, so every test starts without them and with an empty home dir, and reads only the
@@ -71,6 +72,11 @@ def isolated_home(request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: p
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
+    # The sessions of a test get their temp folders here, and a watch its changelog, never in the user's real temp dir.
+    temp = tmp_path / "temp"
+    temp.mkdir()
+    monkeypatch.setenv("CLAUDE_CODE_TMPDIR", str(temp))
+    monkeypatch.setattr(tempfile, "tempdir", str(temp))
     # Bare tmux then reaches a server in the test's own dir, never the user's default one.
     monkeypatch.setenv("TMUX_TMPDIR", str(tmp_path))
     return home
@@ -158,6 +164,15 @@ class Machine:
     def project_dir(self, profile: str) -> Path:
         """The project dir of the sessions' default ``elsewhere`` cwd, which holds their transcripts."""
         return self.config_dir(profile) / "projects" / project_slug(self.home / "elsewhere")
+
+    def scratchpad(self, name: str, *, numbered: bool = False) -> Path:
+        """Create a scratchpad of the session ``name`` as Claude Code does, in one of its two layouts."""
+        root = claude_tmp_root()
+        per_project = root / project_slug(self.home / "elsewhere") / sid(name)
+        folder = root / "s" / session_folder_number(sid(name)) if numbered else per_project
+        path = folder / "scratchpad"
+        path.mkdir(parents=True)
+        return path
 
     def remove_record(self, pid: int) -> None:
         self.records[pid].unlink()

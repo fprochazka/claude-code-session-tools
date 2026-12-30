@@ -88,9 +88,18 @@ def _screen(screen: dict[str, Any]) -> str:
 def _print_details(data: dict[str, object]) -> None:
     table = Table(show_header=False, box=None, pad_edge=False)
     table.add_column("Field", style="cyan", no_wrap=True)
-    table.add_column("Value")
+    table.add_column("Value", overflow="fold")
     for key, value in data.items():
         if key == "raw":
+            continue
+        if key == "scratchpad_dir_inferred" and value is True:
+            table.add_row(Text(key), Text("True (not confirmed by the session's own record)"))
+            continue
+        if key == "scratchpad_dirs":
+            # With one or none, scratchpad_dir has said it already.
+            if isinstance(value, list) and len(value) > 1:
+                for index, path in enumerate(value):
+                    table.add_row(Text(key if index == 0 else ""), Text(path))
             continue
         if key == "cost":
             lines = _cost_lines(value, running=data["state"] == "running")  # type: ignore[arg-type]

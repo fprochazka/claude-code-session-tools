@@ -22,10 +22,12 @@ from cc_blackbox import project_slug
 
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 _CLAUDE_TMP = re.compile(
-    r"[^\s\"'`=(:]*/claude-\d+(?![\w-])(?:/[^/\s\"'`]+(?:/" + _UUID + r")?)?(?P<scratchpad>/scratchpad(?![\w-]))?"
+    r"[^\s\"'`=(:]*/claude-\d+(?![\w-])"
+    r"(?:/s/\d{12}(?![\w-])|/[^/\s\"'`]+(?:/" + _UUID + r")?)?(?P<scratchpad>/scratchpad(?![\w-]))?"
 )
-"""Claude Code's per-session temp dir, ``<tmp>/claude-<uid>/<project slug>/<session id>/``, which holds the
-scratchpad and the output files of background tasks."""
+"""Claude Code's per-session temp dir, which holds the scratchpad and the output files of background tasks:
+``<tmp>/claude-<uid>/<project slug>/<session id>/`` or ``<tmp>/claude-<uid>/s/<12 digits>/``. A session can use both.
+The two layouts are observed behavior, not documented by Claude Code."""
 _SECRET_ASSIGNMENT = re.compile(
     r"(?i)\b((?:access[_-]?)?(?:token|secret|password|passwd|api[_-]?key|authorization|bearer)\b[\"']?\s*[=:]?\s*)"
     r"(?!<redacted>)[^\s\"',;]{6,}"
@@ -84,8 +86,10 @@ def redacting_session(cwd: str | os.PathLike[str] | None) -> Iterator[None]:
         _REPO_PATHS.reset(token)
 
 
-def _claude_tmp(match: re.Match[str]) -> str:
-    return "<scratchpad>" if match.group("scratchpad") else "<claude-tmp>"
+def redact_claude_tmp(text: str) -> str:
+    """``text`` with every session scratchpad as ``<scratchpad>``, and the rest of the per-session temp dir as
+    ``<claude-tmp>``."""
+    return _CLAUDE_TMP.sub(lambda m: "<scratchpad>" if m.group("scratchpad") else "<claude-tmp>", text)
 
 
 def _replace_path(text: str, path: str, placeholder: str) -> str:
@@ -103,7 +107,7 @@ def redact(
     """
     home = (home if home is not None else str(Path.home())).rstrip("/")
     text = _SPACES.sub(" ", text).strip()
-    text = _CLAUDE_TMP.sub(_claude_tmp, text)
+    text = redact_claude_tmp(text)
     text = _TOKEN_SHAPED.sub("<redacted>", text)
     text = _SECRET_ASSIGNMENT.sub(r"\1<redacted>", text)
     text = _URL_HOST.sub(r"\1<host>", text)

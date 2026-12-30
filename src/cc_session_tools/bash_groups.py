@@ -31,6 +31,8 @@ from pathlib import Path
 
 from bash_classify import CommandResult, InnerCommandResult, classify_expression, load_database
 
+from .redact import redact_claude_tmp
+
 GROUPS: tuple[str, ...] = (
     "test",
     "build",
@@ -612,9 +614,6 @@ _NUMBER = r"\d+(?:\.\d+)?"
 _WAIT_ARGUMENT = re.compile(rf"\b(timeout|sleep)(\s+(?:-[ks]\s+\S+\s+|-\S+\s+)*){_NUMBER}[smhd]?(?![\w.])")
 _SLEEP_CALL = re.compile(rf"\bsleep\(\s*{_NUMBER}\s*\)")
 _SEQ_ARGUMENTS = re.compile(rf"\bseq((?:\s+-?{_NUMBER})+)(?![\w.])")
-_SCRATCHPAD = re.compile(
-    r"\S*/claude-\d+/[^/\s]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/scratchpad"
-)
 
 
 def normalize(command: str, *, home: str | None = None, scratchpad: str | None = None) -> str:
@@ -624,15 +623,16 @@ def normalize(command: str, *, home: str | None = None, scratchpad: str | None =
     ``~``, and replaces every run of 4 or more digits with ``N``, and so the numbers of MRs and issues too. The
     durations of ``timeout`` and ``sleep`` (also ``time.sleep(…)``) and the numbers of ``seq`` become ``N`` whatever
     their length, so polls that only wait longer share a row. ``home`` defaults to the current user's.
-    ``scratchpad`` is the session's scratchpad dir; without it any path shaped like a Claude Code scratchpad
-    (``…/claude-<uid>/<project>/<session id>/scratchpad``) is replaced.
+    ``scratchpad`` is the session's scratchpad dir, for one that does not have the shape of a Claude Code scratchpad.
+    Paths of that shape, and the rest of Claude Code's per-session temp dir, are always replaced, see
+    :func:`~cc_session_tools.redact.redact_claude_tmp`.
     """
     text = command.strip()
     while (match := _CD_PREFIX.match(text)) is not None:
         text = text[match.end() :]
     if scratchpad:
         text = text.replace(scratchpad.rstrip("/"), "<scratchpad>")
-    text = _SCRATCHPAD.sub("<scratchpad>", text)
+    text = redact_claude_tmp(text)
     home = (home if home is not None else str(Path.home())).rstrip("/")
     if home:
         text = re.sub(re.escape(home) + r"(?![\w.-])", "~", text)

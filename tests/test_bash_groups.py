@@ -392,6 +392,13 @@ def test_a_bad_user_file_is_an_error_that_names_the_file_and_line(isolated_home:
             "cat /tmp/claude-1000/-home-user-projects-example/5f0c3a52-8d4e-4c1b-9a7e-2b6d1e0f4a11/scratchpad/a.txt",
             "cat <scratchpad>/a.txt",
         ),
+        ("cat /tmp/claude-1000/s/125811066170/scratchpad/a.txt", "cat <scratchpad>/a.txt"),
+        ("tail '/tmp/claude-1000/s/125811066170/tasks/b1.output'", "tail '<claude-tmp>/tasks/b1.output'"),
+        (
+            "tail /tmp/claude-1000/-home-user-projects-example/5f0c3a52-8d4e-4c1b-9a7e-2b6d1e0f4a11/tasks/b1.output",
+            "tail <claude-tmp>/tasks/b1.output",
+        ),
+        ("ls /srv/s/123/scratchpad", "ls /srv/s/123/scratchpad"),
         ("cat /home/user/.cache/tmp/sp/a.txt", "cat <scratchpad>/a.txt"),
         ("timeout 900 ./gradlew test", "timeout N ./gradlew test"),
         ("timeout -k 5 1800s ./gradlew test", "timeout -k 5 N ./gradlew test"),
